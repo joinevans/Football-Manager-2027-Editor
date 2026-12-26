@@ -46,6 +46,11 @@ static class Program
             window.Close();
             app.Shutdown();
             var field = Attr(manager, "战术");
+            var saka = squad.Single(p => p.Name.Contains("Saka"));
+            var wage = Attr(saka, "周薪（英镑）");
+            c.Set(saka, wage, c.Value(saka, wage) + 500);
+            var extra = Career.Fields(saka).First(f => f.Kind == Storage.Language && f.Min == 0);
+            c.Set(saka, extra, 8);
             int updated = c.Value(manager, field) == 20 ? 19 : 20;
             c.Set(manager, field, updated);
             string copy = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".fm");
@@ -53,6 +58,8 @@ static class Program
             {
                 c.SaveAs(copy);
                 var loaded = new Career(copy);
+                var savedSaka = loaded.People.Single(p => p.Id == saka.Id);
+                Check(loaded.Value(savedSaka, Attr(savedSaka, extra.Name)) == 8 && loaded.Value(savedSaka, wage) == c.Value(saka, wage), "multi-league wage and extra language");
                 Check(loaded.Club == c.Club && loaded.GameDate == c.GameDate &&
                     loaded.People.Count == c.People.Count &&
                     loaded.Value(loaded.People.Single(p => p.Id == manager.Id), field) == updated, "multi-league round trip");
@@ -84,6 +91,7 @@ static class Program
         Check(analyst.Joined != null && analyst.ContractEnd > c.GameDate, "contract dates");
         var chiefDoctor = active.Single(x => x.Position == "首席医生");
         Check(active.Count(x => x.Position == "理疗师") == 4 && active.Count(x => x.Position == "球探") == 6 && active.Count(x => x.Position == "运动科学团队主管") == 1, "team role counts");
+        VerifyDetails(c, me);
         var tactic = Attr(me, "战术");
         var auto = c.Plan(me, tactic, 20, AbilityMode.PreserveGap);
         Console.WriteLine(auto.Note);
@@ -146,6 +154,54 @@ static class Program
         UI(c, me, args.Length > 1 ? args[1] : null);
     }
 
+    static void VerifyDetails(Career c, Person me)
+    {
+        var bogle = c.People.Single(p => p.Name == "Jayden Bogle");
+        var assistant = c.People.Single(p => p.Name == "Eddie Riemer");
+        int Read(Person p, string key) => c.Value(p, Attr(p, key));
+        Check(Read(me, "适应性") == 12 && Read(me, "英语") == 10 && Read(me, "中文") == 10, "manager personality and languages");
+        Check(Read(bogle, "身高（厘米）") == 178 && Read(bogle, "周薪（英镑）") == 55000 && bogle.ContractEnd == new DateOnly(2030, 6, 30), "Bogle height wage expiry");
+        Check(Read(assistant, "助理教练") == 20 && Read(assistant, "教练") == 15 && Read(assistant, "主教练") == 12, "role preference ratings");
+        Console.WriteLine(string.Join(" ", new[] { "合同", "语言", "岗位", "个性" }.Select(g => g + c.People.Count(p => Career.Fields(p).Any(f => f.Group == g)))));
+        var expiry = Attr(bogle, "合同到期");
+        Check(!expiry.TryParse("2031-02-29", out _), "invalid date rejected");
+        Reject<ArgumentOutOfRangeException>(() => c.Set(me, Attr(me, "英语"), 11), "invalid language rejected");
+        string copy = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".fm");
+        try
+        {
+            c.Set(bogle, expiry, new DateOnly(2025, 6, 30).DayNumber);
+            Reject<InvalidOperationException>(() => c.SaveAs(copy), "reject expired contract");
+            c.Set(bogle, expiry, new DateOnly(2032, 2, 29).DayNumber);
+            c.Set(bogle, Attr(bogle, "周薪（英镑）"), 123456);
+            c.Set(bogle, Attr(bogle, "身高（厘米）"), 180);
+            c.Set(bogle, Attr(bogle, "参考金额（英镑）"), 43999999);
+            c.Set(bogle, Attr(bogle, "世界声誉"), 8200);
+            c.Set(me, Attr(me, "适应性"), 20);
+            c.Set(me, Attr(me, "英语"), 9);
+            c.Set(me, Attr(me, "合同开始"), new DateOnly(2026, 7, 10).DayNumber);
+            c.Set(me, Attr(me, "周薪（英镑）"), 33333);
+            foreach (var x in c.Prefer(assistant, Attr(assistant, "主教练"))) c.Set(x.Person, x.Field, x.After);
+            c.Set(assistant, Attr(assistant, "法语"), 7);
+            c.Set(bogle, Attr(bogle, "中文"), 8);
+            c.Set(bogle, Attr(bogle, "德语"), 5);
+            c.SaveAs(copy);
+            var next = new Career(copy);
+            var all = next.People.ToDictionary(p => p.Id);
+            foreach (var p in c.People)
+            {
+                var q = all[p.Id];
+                var target = Career.Fields(q).ToDictionary(f => f.Index);
+                foreach (var f in Career.Fields(p))
+                {
+                    if (!target.TryGetValue(f.Index, out var dest) || c.Value(p, f) != next.Value(q, dest)) throw new Exception(p.Name + " " + f.Name);
+                }
+            }
+            Check(all[assistant.Id].Position == assistant.Position && next.Value(all[assistant.Id], Attr(all[assistant.Id], "主教练")) == 20, "preferred role does not change contract");
+            Check(next.ContractDate(all[bogle.Id], true) == new DateOnly(2032, 2, 29), "all fields after language insertions and contract updates");
+        }
+        finally { c.Reset(); if (File.Exists(copy)) File.Delete(copy); }
+    }
+
     static void UI(Career c, Person me, string? path)
     {
         var app = new Application();
@@ -192,6 +248,15 @@ static class Program
         Render("player"); MenuPreview("Mode");
         var list = (ListBox)win.FindName("Roster");
         Check(list.Items.Count == 24, "UI roster");
+        void Page(string group) => ((Panel)win.FindName("Tabs")).Children.Cast<Button>().Single(x => (string)x.Content == group).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        var search = (TextBox)win.FindName("Search");
+        search.Text = "Jayden Bogle"; Page("合同"); Render("contract");
+        var inputsDetail = (Dictionary<Field, TextBox>)typeof(MainWindow).GetField("boxes", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(win)!;
+        var endBox = inputsDetail.Single(x => x.Key.Name == "合同到期").Value;
+        endBox.Text = "2032-06-30"; Invoke("Commit", endBox);
+        Check(((TextBlock)win.FindName("Contract")).Text.Contains("2032-06-30"), "UI contract header");
+        Invoke("History", false); Page("语言"); Render("language");
+        search.Clear(); Page("技术");
         var ca = (Button)win.FindName("SortCA");
         var pa = (Button)win.FindName("SortPA");
         int[] Column(string label) => list.Items.Cast<object>().Select(r => (int)r.GetType().GetProperty(label)!.GetValue(r)!).ToArray();
@@ -212,6 +277,13 @@ static class Program
         Invoke("History", false);
         Invoke("Switch", Role.Staff, null);
         Check(list.Items.Count == 32, "UI staff team");
+        search.Text = "Eddie Riemer"; Page("岗位偏好"); Render("preferred");
+        var choices = (Dictionary<Field, RadioButton>)typeof(MainWindow).GetField("preferences", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(win)!;
+        var primary = choices.Single(x => x.Key.Name == "主教练").Value;
+        primary.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check(primary.IsChecked == true && c.Changes.Count == 2, "UI preferred job");
+        Invoke("History", false); Check(!c.Changes.Any(), "UI preferred job undo");
+        search.Clear(); Page("岗位重点");
         var team = (ComboBox)win.FindName("Department");
         var job = (ComboBox)win.FindName("Job");
         var mode = (ComboBox)win.FindName("Mode");
@@ -278,6 +350,11 @@ static class Program
         Check(list.Items.Count >= 44, "UI club name search");
         Invoke("Switch", Role.Manager, null);
         var inputs = (Dictionary<Field, TextBox>)typeof(MainWindow).GetField("boxes", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(win)!;
+        Page("管理");
+        Check(inputs.ContainsKey(Attr(me, "适应性")), "manager adaptability in management");
+        Page("语言");
+        Check(inputs[Attr(me, "英语")].Text == "10", "manager languages");
+        Page("执教");
         var box = inputs[Attr(me, "战术")];
         box.Text = "20";
         Invoke("Commit", box);

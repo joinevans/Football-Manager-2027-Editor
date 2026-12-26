@@ -122,6 +122,7 @@ internal sealed class Archive
             long start = output.Position;
             if (e == database) output.Write(codec.Wrap(edited));
             else output.Write(file, 26 + e.Offset, e.Size);
+            if (e == database) BinaryPrimitives.WriteInt64LittleEndian(toc.AsSpan(e.Slot + 16), edited.Length);
             BinaryPrimitives.WriteInt64LittleEndian(toc.AsSpan(e.Slot), start - 26);
             BinaryPrimitives.WriteInt64LittleEndian(toc.AsSpan(e.Slot + 8), output.Position - start);
         }
@@ -138,7 +139,7 @@ internal sealed class Archive
         for (int i = 0; i < Count; i++)
         {
             var x = entries[i]; var y = other.entries[i];
-            Check(x.Name == y.Name && x.Length == y.Length);
+            Check(x.Name == y.Name && (x == database ? expected.Length : x.Length) == y.Length);
             if (x != database) Check(file.AsSpan(x.Offset + 26, x.Size).SequenceEqual(other.file.AsSpan(y.Offset + 26, y.Size)));
         }
     }

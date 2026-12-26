@@ -200,7 +200,7 @@ public partial class MainWindow
         Subtitle.Text = string.Join("   /   ", new[] { state, career.Position(p), TeamName(p), age.HasValue ? $"{age} 岁" : "" }.Where(x => x.Length > 0));
         Subtitle.ToolTip = Subtitle.Text;
         Identity.Text = "ID  " + p.Id;
-        Contract.Text = p.ContractEnd is { } expiry ? $"合同至 {expiry:yyyy-MM-dd}" :
+        Contract.Text = career!.ContractDate(p, true) is { } expiry ? $"合同至 {expiry:yyyy-MM-dd}" :
             p.Birthday is { } dob ? $"出生于 {dob:yyyy-MM-dd}" : "";
     }
     void ShowEmployment(Person p)
@@ -209,9 +209,9 @@ public partial class MainWindow
         if (section != "岗位重点") return;
         var details = new List<string>();
         if (p.Pending) details.Add("待确认合同");
-        if (p.Joined is { } joined) details.Add($"到任  {joined:yyyy-MM-dd}");
-        if (p.ContractEnd is { } expiry) details.Add($"合同到期  {expiry:yyyy-MM-dd}");
-        if (!p.Pending && p.Joined is { } from && career?.GameDate is { } today && today >= from)
+        if (career!.ContractDate(p, false) is { } joined) details.Add($"到任  {joined:yyyy-MM-dd}");
+        if (career!.ContractDate(p, true) is { } expiry) details.Add($"合同到期  {expiry:yyyy-MM-dd}");
+        if (!p.Pending && career!.ContractDate(p, false) is { } from && career?.GameDate is { } today && today >= from)
         {
             int months = (today.Year - from.Year) * 12 + today.Month - from.Month - (today.Day < from.Day ? 1 : 0);
             details.Add(months < 1 ? "任职不足 1 个月" : months < 12 ? $"已任职 {months} 个月" :
@@ -245,14 +245,18 @@ public partial class MainWindow
         {
             Fact("团队", p.Department);
             Fact("岗位", p.Position);
-            Fact("到任日期", p.Joined?.ToString("yyyy-MM-dd"));
-            Fact("合同到期", p.ContractEnd?.ToString("yyyy-MM-dd"));
+            Fact("到任日期", career!.ContractDate(p, false)?.ToString("yyyy-MM-dd"));
+            Fact("合同到期", career!.ContractDate(p, true)?.ToString("yyyy-MM-dd"));
             Fact("合同识别", p.Pending ? "待确认" : p.JobCode == 0 ? "未识别" : "已识别岗位");
         }
         else
         {
             Fact("擅长位置", career!.Position(p));
+            Fact("合同开始", career.ContractDate(p, false)?.ToString("yyyy-MM-dd"));
+            Fact("合同到期", career.ContractDate(p, true)?.ToString("yyyy-MM-dd"));
             Fact("成长空间", (career.Potential(p) - career.Current(p)).ToString());
         }
+        var wage = Career.Fields(p).FirstOrDefault(f => f.Index == 122);
+        if (wage != null) Fact("周薪（英镑）", career!.Value(p, wage).ToString("N0"));
     }
 }

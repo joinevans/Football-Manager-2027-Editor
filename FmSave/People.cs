@@ -19,11 +19,13 @@ public sealed class Person
     public DateOnly? Birthday { get; init; }
     public DateOnly? Joined { get; init; }
     public DateOnly? ContractEnd { get; init; }
-    internal int Ability, Attributes;
+    internal int Ability, Attributes, LanguageCount = -1;
+    internal readonly Dictionary<Field, int> Details = [];
+    internal IReadOnlyList<Field>? AllFields;
     internal Person() { }
 }
 
-internal sealed class People(byte[] data, string manager)
+internal sealed partial class People(byte[] data, string manager)
 {
     int I(int p) => BitConverter.ToInt32(data, p);
     ushort U(int p) => BitConverter.ToUInt16(data, p);
@@ -59,9 +61,9 @@ internal sealed class People(byte[] data, string manager)
         throw new InvalidDataException("没有找到完整的姓名索引。");
     }
 
-    (string Name, string Full, int Birthday)? Identify(int start, int end)
+    (string Name, string Full, int Birthday, int Prefix)? Identify(int start, int end)
     {
-        (string, string, int)? fallback = null;
+        (string, string, int, int)? fallback = null;
         for (int p = start + 15; p < end - 10; p++)
         {
             if (data[p - 1] != 0 || data[p - 6] != 0 || data[p - 11] != 0 || I(p) is < 0 or > 320) continue;
@@ -76,8 +78,8 @@ internal sealed class People(byte[] data, string manager)
             if (name.Length == 0) name = full;
             if (name.Length == 0 || name.Any(char.IsControl)) continue;
             // Zero-filled contract fields can resemble a common-name reference to row zero.
-            if (c == 0) { fallback = (name, full, birthday); continue; }
-            return (name, full, birthday);
+            if (c == 0) { fallback = (name, full, birthday, p); continue; }
+            return (name, full, birthday, p);
         }
         return fallback;
     }
@@ -145,30 +147,41 @@ internal sealed class People(byte[] data, string manager)
             int job = role == Role.Manager ? 16 : 0;
             bool pending = false;
             DateOnly? joined = null, expires = null;
-            if (role != Role.Player)
+            int contract = -1;
+            for (int j = attr + 52; j < end - 23; j++)
             {
-                for (int j = attr + 52; j < end - 23; j++)
+                if (I(j) != I(i - 4) + 1 || I(j + 4) is < 0 or >= 65535 || data[j + 16] == 0) continue;
+                bool standard = I(j - 5) == 0x076c0001 && data[j - 1] == 0;
+                // Doctors and board appointments have a shorter contract header.
+                bool shortForm = I(j - 6) == -1 && U(j - 2) == 0x0505;
+                if (role == Role.Player)
                 {
-                    if (I(j) != I(i - 4) + 1 || I(j + 4) is < 0 or >= 65535 || data[j + 16] == 0) continue;
-                    bool standard = I(j - 5) == 0x076c0001 && data[j - 1] == 0;
-                    // Doctors and board appointments have a shorter contract header.
-                    bool shortForm = I(j - 6) == -1 && U(j - 2) == 0x0505;
-                    if (!standard && !shortForm) continue;
-                    team = I(j + 4);
-                    job = data[j + 16];
-                    if (standard)
+                    if (I(j + 4) != team || data[j + 16] != 1 || data[j + 18] != 0 || !Date(j - 5) || data[j - 1] > 2) continue;
+                    if (ContractHeader(j, attr) && I(j + 19) == -1)
                     {
-                        joined = ReadDate(j - 39);
-                        expires = ReadDate(j - 43);
-                        // Both null-date markers occur on non-active offers in the sample.
-                        pending = I(j - 39) == 0x076c0001 && I(j + 19) == 0x076c0001;
+                        contract = j; joined = ReadDate(j - 39); expires = ReadDate(j - 43);
+                        break;
                     }
-                    else joined = ReadDate(j - 12);
-                    break;
+                    continue;
                 }
-                position = StaffDirectory.Title(job);
+                if (!standard && !shortForm) continue;
+                team = I(j + 4);
+                job = data[j + 16];
+                if (standard)
+                {
+                    if (ContractHeader(j, attr)) contract = j;
+                    joined = ReadDate(j - 39);
+                    expires = ReadDate(j - 43);
+                    // Both null-date markers occur on non-active offers in the sample.
+                    pending = I(j - 39) == 0x076c0001 && I(j + 19) == 0x076c0001;
+                }
+                else joined = ReadDate(j - 12);
+                break;
             }
-            result.Add(new Person { Name = name, FullName = id.Value.Full, Role = role, Id = (uint)I(i), Position = position, Team = team, TeamName = teamNames.GetValueOrDefault(team), JobCode = job, Pending = pending, Birthday = ReadDate(id.Value.Birthday), Joined = joined, ContractEnd = expires, Ability = ca, Attributes = attr });
+            if (role != Role.Player) position = StaffDirectory.Title(job);
+            var person = new Person { Name = name, FullName = id.Value.Full, Role = role, Id = (uint)I(i), Position = position, Team = team, TeamName = teamNames.GetValueOrDefault(team), JobCode = job, Pending = pending, Birthday = ReadDate(id.Value.Birthday), Joined = joined, ContractEnd = expires, Ability = ca, Attributes = attr };
+            ReadDetails(person, id.Value.Birthday, id.Value.Prefix, contract);
+            result.Add(person);
         }
         return result.GroupBy(x => x.Id).Where(g => g.Count() == 1).Select(g => g.First()).ToList();
     }

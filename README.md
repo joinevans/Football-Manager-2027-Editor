@@ -5,21 +5,27 @@
 [下载最新版](https://github.com/joinevans/Football-Manager-2027-Editor/releases/latest) · [版本更新说明](CHANGELOG.md) · [安装与构建](docs/INSTALL.md) · [操作手册](docs/USAGE.md) · [界面图解](docs/INTERFACE.md)
 
 **运行环境**　Windows x64，下载页面 [.NET 11 Desktop Runtime x64](https://dotnet.microsoft.com/zh-cn/download/dotnet/11.0)。从源代码构建请安装 .NET 11 SDK x64。
-记得下载包含.NET 桌面运行时，或者下面的连接
-https://builds.dotnet.microsoft.com/dotnet/WindowsDesktop/11.0.1/windowsdesktop-runtime-11.0.1-win-x64.exe
+也可直接下载[微软 .NET 11.0.1 桌面运行时安装包（Windows x64）](https://builds.dotnet.microsoft.com/dotnet/WindowsDesktop/11.0.1/windowsdesktop-runtime-11.0.1-win-x64.exe)。
+
+**v1.1.0** 增加合同、周薪、语言、职员岗位偏好和个性编辑。[查看新版界面](docs/INTERFACE.md#合同岗位偏好与语言)。
+
 ![职员岗位筛选与能力编辑](docs/images/analyst.png)
 
 面向 Windows x64 的 C# / .NET 11 WPF 桌面应用。已用阿森纳五联赛和利兹联单联赛生涯的 FM 27.2.1+2536568 存档及其战术调整版测试。本版本只接受 27.2.1 系列及对应的 FMF 结构。
 
 ## 使用方法
 
-1. 按安装指南生成程序，运行 `release\FmEditor.exe`。也可以将 .fm 文件拖到窗口，或将文件路径作为启动参数传入。
+1. 在 [Releases](https://github.com/joinevans/Football-Manager-2027-Editor/releases/latest) 的 Assets 下载并运行 `FmEditor.exe`，或按安装指南从源码构建。也可以将 .fm 文件拖到窗口，或将文件路径作为启动参数传入。
 2. 选择“球员”“职员”或“我的教练”。能识别执教球队时，球员和职员默认开启“仅看本队”。可按姓名、ID、球队或岗位搜索，ID 取自本份存档。
-3. 输入整数后按 Enter 或切换焦点确认。黄色为已修改字段。按 Esc 取消当前输入。CA、PA 取值为 1 至 200，其他已开放属性为 1 至 20。CA 大于 PA 时会阻止另存。
+3. 输入整数后按 Enter 或切换焦点确认。黄色为已修改字段。按 Esc 取消当前输入。CA、PA 取值为 1 至 200，基础属性为 1 至 20，薪资和语言等按各页提示填写。CA 大于 PA 时会阻止另存。
 4. “查看变更”列出人物、字段与前后值。“另存新档”需选择未占用的新文件名。另存完成后窗口切换到新档，撤销记录清空。
 5. 在 FM27 中载入新文件，核对数值并推进日期测试，保留原档作为回退点。
 
 快捷键包括 Ctrl+O 打开、Ctrl+F 搜索、Ctrl+Z 撤销、Ctrl+Y 重做、Ctrl+Shift+S 另存。
+
+## 扩展编辑
+
+[合同、英镑周薪、适应性、岗位偏好、语言和球员资料](docs/USAGE.md#合同薪资和个人资料)支持撤销、重做和另存回读。新语言追加功能处于实验阶段，请保留原档。存档字段定位参考 [fm-open-scout 格式研究](https://github.com/YanivGabay/fm-open-scout/blob/main/FORMAT.md)，声誉、个性和参考金额的含义部分依赖推断。
 
 ## 职员团队与岗位
 
@@ -54,7 +60,7 @@ https://builds.dotnet.microsoft.com/dotnet/WindowsDesktop/11.0.1/windowsdesktop-
 - 本地解析目录、存档摘要和主数据库，通过姓名索引、人物记录、属性范围及日期识别对象。未能可靠识别的记录可能不会列出。职员页包含非教练职员。
 - 常规属性按存档的 1 至 100 原始量表换算，未更改的原始精度保持不变。读写 CA、PA 的主字段，保留未修改的属性和含义未确定的历史值。部分属性名称依赖格式推断，游戏后续可能重算。
 - 另存前检查原文件的 SHA-256。只重新压缩主数据库和目录，复用其他数据项。临时文件重开后比对完整数据库与其他压缩项，校验通过才以新文件名提交。没有覆盖写入功能。
-- 文件回读和界面测试不能代替游戏载入及推进测试。当前测试样本来自同一生涯。
+- 文件回读和界面测试不能代替游戏载入及推进测试。测试覆盖利兹联及阿森纳两份生涯。
 
 ## 构建与回归验证
 

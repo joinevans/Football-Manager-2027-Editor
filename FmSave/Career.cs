@@ -2,10 +2,9 @@ using System.Security.Cryptography;
 
 namespace FmSave;
 
-public record Field(string Group, string Name, int Index, int Scale = 5);
 public record Change(Person Person, Field Field, int Before, int After)
 {
-    public override string ToString() => $"{Person.Name}  ·  {Field.Name}     {Before} → {After}";
+    public override string ToString() => $"{Person.Name}  ·  {Field.Name}     {Field.Format(Before)} → {Field.Format(After)}";
 }
 
 public sealed partial class Career
@@ -37,7 +36,7 @@ public sealed partial class Career
 
     private readonly Archive archive;
     private readonly byte[] hash;
-    private readonly Dictionary<int, Change> changes = [];
+    private readonly Dictionary<(Person, Field), Change> changes = [];
     private readonly HashSet<Person> members;
     public string Source { get; }
     public string Version => archive.Version;
@@ -52,7 +51,7 @@ public sealed partial class Career
     }
     public IReadOnlyList<Person> People { get; }
     public IReadOnlyCollection<Change> Changes => changes.Values;
-    public static IReadOnlyList<Field> Fields(Person p) => p.Role == Role.Player ? Players : Staff;
+    public static IReadOnlyList<Field> Fields(Person p) => p.AllFields ??= (p.Role == Role.Player ? Players : Staff).Concat(p.Details.Keys).ToArray();
 
     public Career(string file)
     {
@@ -65,16 +64,28 @@ public sealed partial class Career
         if (People.Count == 0) throw new InvalidDataException("未识别出可编辑记录。");
     }
 
-    static int Offset(Person p, Field f) => f.Index switch { -1 => p.Ability, -2 => p.Ability + 2, >= 54 => p.Attributes - 15 + f.Index - 54, _ => p.Attributes + f.Index };
-    public int Original(Person p, Field f) => Math.Max(1, (archive.Db[Offset(p, f)] + f.Scale / 2) / f.Scale);
-    public int Value(Person p, Field f) => changes.GetValueOrDefault(Offset(p, f))?.After ?? Original(p, f);
+    static int Offset(Person p, Field f) => f.Index switch { >= 100 => p.Details[f], -1 => p.Ability, -2 => p.Ability + 2, >= 54 => p.Attributes - 15 + f.Index - 54, _ => p.Attributes + f.Index };
+    public int Original(Person p, Field f) => ReadValue(archive.Db, p, f);
+    static int ReadValue(byte[] db, Person p, Field f)
+    {
+        int at = Offset(p, f);
+        if (at < 0) return 0;
+        return f.Kind switch
+        {
+            Storage.Money => BitConverter.ToInt32(db, at),
+            Storage.Date => FootballDate.Decode(BitConverter.ToUInt16(db, at), BitConverter.ToUInt16(db, at + 2))!.Value.DayNumber,
+            Storage.Word => BitConverter.ToUInt16(db, at),
+            _ => Math.Max(f.Min, (db[at] + f.Scale / 2) / f.Scale)
+        };
+    }
+    public int Value(Person p, Field f) => changes.GetValueOrDefault((p, f))?.After ?? Original(p, f);
     public int Current(Person p) => Value(p, CA);
     public int Potential(Person p) => Value(p, PA);
     public void Set(Person p, Field f, int value)
     {
         if (!members.Contains(p) || !Fields(p).Contains(f)) throw new ArgumentException("字段与当前档案不匹配");
-        if (value < 1 || value > (f.Index < 0 ? 200 : 20)) throw new ArgumentOutOfRangeException(nameof(value));
-        int key = Offset(p, f), old = Original(p, f);
+        if (value < f.Min || value > f.Max) throw new ArgumentOutOfRangeException(nameof(value));
+        var key = (p, f); int old = Original(p, f);
         if (old == value) changes.Remove(key);
         else changes[key] = new(p, f, old, value);
     }
@@ -88,18 +99,36 @@ public sealed partial class Career
         using var original = File.OpenRead(Source);
         if (!SHA256.HashData(original).SequenceEqual(hash)) throw new IOException("原档已发生变化，请重新打开。");
         var edited = archive.Db.ToArray();
-        foreach (var (at, change) in changes)
+        var additions = new List<Change>();
+        foreach (var change in changes.Values)
         {
             if (Current(change.Person) > Potential(change.Person)) throw new InvalidOperationException(change.Person.Name + " 的 CA 超过了 PA。");
-            // Both ability fields are little-endian; their high byte is zero across the accepted range.
-            edited[at] = checked((byte)(change.After * change.Field.Scale));
+            if (ContractError(change.Person) is { } error) throw new InvalidOperationException(change.Person.Name + " " + error);
+            int at = Offset(change.Person, change.Field);
+            if (at < 0) additions.Add(change);
+            else WriteValue(edited, at, change.Field, change.After);
         }
+        edited = AppendLanguages(edited, additions);
         string temp = target + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
             using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 archive.Write(stream, edited);
-            archive.Verify(new Archive(File.ReadAllBytes(temp)), edited);
+            var saved = new Archive(File.ReadAllBytes(temp));
+            archive.Verify(saved, edited);
+            if (changes.Values.Any(c => c.Field.Index >= 100))
+            {
+                var after = new People(saved.Db, saved.Manager).Read().ToDictionary(p => p.Id);
+                if (after.Count != People.Count || People.Any(p => !after.TryGetValue(p.Id, out var other) || other.Name != p.Name || other.Team != p.Team || other.JobCode != p.JobCode))
+                    throw new InvalidDataException("另存回读时人物索引校验失败，未生成新档。");
+                foreach (var change in changes.Values)
+                {
+                    var person = after[change.Person.Id];
+                    var field = Fields(person).SingleOrDefault(f => f.Index == change.Field.Index);
+                    if (field == null || ReadValue(saved.Db, person, field) != change.After)
+                        throw new InvalidDataException("另存回读时字段校验失败，未生成新档。");
+                }
+            }
             File.Move(temp, target, false);
         }
         finally { if (File.Exists(temp)) File.Delete(temp); }

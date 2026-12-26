@@ -168,7 +168,7 @@
         <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="0,0,0,7">
          <DockPanel>
           <Border BorderBrush="#E6ECF2" BorderThickness="0,0,0,1" DockPanel.Dock="Top" Padding="12,0,12,0">
-           <StackPanel x:Name="Tabs" Orientation="Horizontal"/>
+           <WrapPanel x:Name="Tabs" Orientation="Horizontal"/>
           </Border>
           <TextBlock x:Name="FieldHint" DockPanel.Dock="Top" Foreground="{StaticResource Muted}" Margin="20,9,10,0" FontSize="12" TextWrapping="Wrap" Visibility="Collapsed"/>
           <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto" Margin="9,5,5,0">

@@ -56,7 +56,7 @@ public sealed partial class Career
     public Proposal Plan(Person p, Field field, int value, AbilityMode mode)
     {
         if (!members.Contains(p) || !Fields(p).Contains(field)) throw new ArgumentException();
-        if (value < 1 || value > (field.Index < 0 ? 200 : 20)) throw new ArgumentOutOfRangeException(nameof(value));
+        if (value < field.Min || value > field.Max) throw new ArgumentOutOfRangeException(nameof(value));
         int old = Value(p, field);
         if (value == old) return new([], "", false);
         List<Change> edits = [new(p, field, old, value)];
