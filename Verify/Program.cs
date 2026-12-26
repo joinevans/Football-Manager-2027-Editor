@@ -26,6 +26,41 @@ static class Program
         string file = Path.GetFullPath(args[0]);
         byte[] hash = SHA256.HashData(File.ReadAllBytes(file));
         var c = new Career(file);
+        if (args.Contains("--arsenal"))
+        {
+            var manager = c.People.Single(p => p.Role == Role.Manager);
+            var squad = c.People.Where(p => p.Role == Role.Player && p.Team == manager.Team).ToArray();
+            Console.WriteLine($"{c.Club}, {c.GameDate}, {c.People.Count} people, {manager.Team}, {squad.Length} players");
+            Check(c.Club == "阿森纳" && c.GameDate == new DateOnly(2026, 7, 27), "multi-league summary");
+            Check(squad.Any(p => p.Name.Contains("Saka")), "Arsenal squad");
+            var app = new Application();
+            var window = new MainWindow();
+            typeof(MainWindow).GetMethod("Attach", BindingFlags.NonPublic | BindingFlags.Instance)!
+                .Invoke(window, [c, null]);
+            var root = (FrameworkElement)window.Content;
+            root.Measure(new Size(1200, 760));
+            root.Arrange(new Rect(0, 0, 1200, 760));
+            root.UpdateLayout();
+            Check(((ListBox)window.FindName("Roster")).Items.Count == squad.Length &&
+                ((TextBlock)window.FindName("FileInfo")).Text.Contains(c.Club), "Arsenal editor view");
+            window.Close();
+            app.Shutdown();
+            var field = Attr(manager, "战术");
+            int updated = c.Value(manager, field) == 20 ? 19 : 20;
+            c.Set(manager, field, updated);
+            string copy = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".fm");
+            try
+            {
+                c.SaveAs(copy);
+                var loaded = new Career(copy);
+                Check(loaded.Club == c.Club && loaded.GameDate == c.GameDate &&
+                    loaded.People.Count == c.People.Count &&
+                    loaded.Value(loaded.People.Single(p => p.Id == manager.Id), field) == updated, "multi-league round trip");
+                Check(SHA256.HashData(File.ReadAllBytes(file)).SequenceEqual(hash), "original unchanged");
+            }
+            finally { if (File.Exists(copy)) File.Delete(copy); }
+            return;
+        }
         var player = c.People.Single(p => p.Name == "Ethan Ampadu");
         var coach = c.People.Single(p => p.Name == "Pep Guardiola");
         var me = c.People.Single(p => p.Role == Role.Manager);

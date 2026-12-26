@@ -49,6 +49,9 @@ dotnet publish .\FmEditor -c Release -r win-x64 --self-contained false -p:Publis
 
 ## 回归验证
 
+多联赛测试需使用匹配的阿森纳五联赛基线档，执行 `dotnet run -c Release --project Verify -- "C:\Samples\Arsenal.fm" --arsenal`。测试会打开编辑器视图，在临时副本上验证修改与回读，并检查原档哈希。
+
+
 Verify 依赖特定的利兹联样本和人物基线。普通玩家无需执行此步骤。仓库不提供个人存档，其他生涯触发样本断言不代表构建失败。持有匹配样本的维护者可运行以下命令，替换示例路径。
 
 ```powershell

@@ -2,14 +2,14 @@
 
 简体中文离线存档编辑器，支持球员、职员与玩家主教练的属性编辑、位置熟练度修改、CA / PA 联动和另存回读。项目由社区独立开发。
 
-[安装与构建](docs/INSTALL.md) · [操作手册](docs/USAGE.md) · [界面图解](docs/INTERFACE.md)
+[下载最新版](https://github.com/joinevans/Football-Manager-2027-Editor/releases/latest) · [版本更新说明](CHANGELOG.md) · [安装与构建](docs/INSTALL.md) · [操作手册](docs/USAGE.md) · [界面图解](docs/INTERFACE.md)
 
 **运行环境**　Windows x64，下载页面 [.NET 11 Desktop Runtime x64](https://dotnet.microsoft.com/zh-cn/download/dotnet/11.0)。从源代码构建请安装 .NET 11 SDK x64。
 记得下载包含.NET 桌面运行时，或者下面的连接
 https://builds.dotnet.microsoft.com/dotnet/WindowsDesktop/11.0.1/windowsdesktop-runtime-11.0.1-win-x64.exe
 ![职员岗位筛选与能力编辑](docs/images/analyst.png)
 
-面向 Windows x64 的 C# / .NET 11 WPF 桌面应用。已用利兹联生涯的 FM 27.2.1+2536568 存档及其战术调整版测试。本版本只接受 27.2.1 系列及对应的 FMF 结构。
+面向 Windows x64 的 C# / .NET 11 WPF 桌面应用。已用阿森纳五联赛和利兹联单联赛生涯的 FM 27.2.1+2536568 存档及其战术调整版测试。本版本只接受 27.2.1 系列及对应的 FMF 结构。
 
 ## 使用方法
 

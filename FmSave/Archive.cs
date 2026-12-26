@@ -88,7 +88,11 @@ internal sealed class Archive
         Text(summary);
         Version = Text(summary);
         if (!Version.StartsWith("27.2.1+")) throw new NotSupportedException($"尚未适配 FM {Version}。当前支持 27.2.1。");
-        summary.ReadInt32(); Text(summary); summary.ReadInt64();
+        // The summary contains one length-prefixed name for each loaded league.
+        int leagueCount = summary.ReadInt32();
+        Check(leagueCount >= 0 && leagueCount <= (summary.BaseStream.Length - summary.BaseStream.Position - 16) / 4);
+        for (int i = 0; i < leagueCount; i++) Text(summary);
+        summary.ReadInt64();
         Manager = Text(summary); Club = Text(summary);
         if (summary.BaseStream.Length - summary.BaseStream.Position >= 8)
         {
