@@ -8,7 +8,7 @@ public enum Storage { Byte, Word, Money, Date, Language }
 public record Field(string Group, string Name, int Index, int Scale = 5, int Min = 1, int Limit = 20, Storage Kind = Storage.Byte)
 {
     public int Max => Index < 0 ? 200 : Limit;
-    public string Format(int value) => Kind == Storage.Date ? DateOnly.FromDayNumber(value).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : value.ToString();
+    public virtual string Format(int value) => Kind == Storage.Date ? DateOnly.FromDayNumber(value).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : value.ToString();
     public string Range => Kind == Storage.Date ? "日期格式 yyyy-MM-dd" : $"{Min} 至 {Max} 的整数";
     public bool TryParse(string input, out int value)
     {
@@ -19,9 +19,29 @@ public record Field(string Group, string Name, int Index, int Scale = 5, int Min
     }
 }
 
+// The offline full name is inline UTF-8. The shared given/family name dictionaries stay unchanged.
+public sealed record FullNameField : Field
+{
+    readonly List<string> names;
+    internal FullNameField(string original) : base("档案", "全名", 106, 1, 0, int.MaxValue)
+        => names = [original];
+
+    public int Register(string text)
+    {
+        text = text.Trim();
+        if (text.Length == 0 || text.Any(char.IsControl) || System.Text.Encoding.UTF8.GetByteCount(text) > 320)
+            throw new ArgumentException("请输入非空全名，UTF-8 长度不可超过 320 字节。");
+        int i = names.IndexOf(text);
+        if (i >= 0) return i;
+        names.Add(text);
+        return names.Count - 1;
+    }
+    public override string Format(int value) => names[value];
+}
+
 internal sealed partial class People
 {
-    static readonly string[] Traits = "适应性 野心 忠诚度 抗压能力 职业素养 体育精神 情绪控制 争议性".Split();
+    internal static readonly string[] Traits = "适应性 野心 忠诚度 抗压能力 职业素养 体育精神 情绪控制 争议性".Split();
     static readonly string[] Roles = "主教练 助理教练 教练 理疗师 球探 门将教练 体能教练 主席 足球总监 青训主管 外租总监 技术总监 分析师 运动科学顾问 定位球教练".Split();
     static readonly Dictionary<int, string> Languages = new()
     {
@@ -46,6 +66,9 @@ internal sealed partial class People
     void ReadDetails(Person p, int birth, int prefix, int contract)
     {
         var map = p.Details;
+        map.Add(new FullNameField(p.FullName), prefix);
+        map.Add(new("档案", "出生日期", 105, 1, new DateOnly(1901, 1, 1).DayNumber,
+            new DateOnly(2199, 12, 31).DayNumber, Storage.Date), birth);
         int x = p.Attributes;
         if (p.Role == Role.Player && data[x + 82] is >= 130 and <= 230)
             map.Add(new("资料", "身高（厘米）", 100, 1, 130, 230), x + 82);
@@ -117,7 +140,11 @@ public sealed partial class Career
         var from = ContractDate(p, false); var to = ContractDate(p, true);
         if (from > to) return "合同开始日期不能晚于到期日期";
         if (GameDate is { } today && (from > today || to < today)) return "当前合同必须覆盖存档日期";
-        if (p.Birthday is { } birthday && from < birthday) return "合同开始日期不能早于出生日期";
+        if (p.Birthday is { } birthday)
+        {
+            if (from < birthday) return "合同开始日期不能早于出生日期";
+            if (GameDate is { } now && birthday >= now) return "出生日期必须早于游戏日期";
+        }
         return null;
     }
 
@@ -147,24 +174,44 @@ public sealed partial class Career
     }
 
     // Append only explicit language records. Do not delete or rewrite existing language IDs.
-    static byte[] AppendLanguages(byte[] db, List<Change> additions)
+    static byte[] ReplaceVariableData(byte[] db, List<Change> additions, List<Change> names)
     {
-        if (additions.Count == 0) return db;
-        var result = new byte[checked(db.Length + 9 * additions.Count)];
-        int read = 0, write = 0;
-        foreach (var group in additions.GroupBy(c => c.Person.LanguageCount).OrderBy(g => g.Key))
+        if (additions.Count == 0 && names.Count == 0) return db;
+        var patches = new List<(int At, int Remove, byte[] Bytes)>();
+        foreach (var group in additions.GroupBy(c => c.Person.LanguageCount))
         {
             int q = group.Key, end = q + 1 + db[q] * 9;
-            if (q < read || db[q] + group.Count() > 32) throw new InvalidDataException("语言记录超出可验证范围。");
-            db.AsSpan(read, end - read).CopyTo(result.AsSpan(write));
-            result[write + q - read] += (byte)group.Count();
-            write += end - read; read = end;
+            if (db[q] + group.Count() > 32) throw new InvalidDataException("语言记录超出可验证范围。");
+            var bytes = new byte[9 * group.Count()];
+            int i = 0;
             foreach (var entry in group)
             {
-                BinaryPrimitives.WriteInt32LittleEndian(result.AsSpan(write), entry.Field.Index - 200);
-                result[write + 8] = checked((byte)entry.After);
-                write += 9;
+                BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(i), entry.Field.Index - 200);
+                bytes[i + 8] = checked((byte)entry.After);
+                i += 9;
             }
+            db[q] += (byte)group.Count();
+            patches.Add((end, 0, bytes));
+        }
+        foreach (var change in names)
+        {
+            int at = Offset(change.Person, change.Field);
+            byte[] text = System.Text.Encoding.UTF8.GetBytes(change.Field.Format(change.After));
+            byte[] bytes = new byte[text.Length + 4];
+            BinaryPrimitives.WriteInt32LittleEndian(bytes, text.Length);
+            text.CopyTo(bytes, 4);
+            patches.Add((at, checked(4 + BitConverter.ToInt32(db, at)), bytes));
+        }
+        var result = new byte[checked(db.Length + patches.Sum(patch => patch.Bytes.Length - patch.Remove))];
+        int read = 0, write = 0;
+        foreach (var patch in patches.OrderBy(x => x.At))
+        {
+            if (patch.At < read || patch.Remove < 0) throw new InvalidDataException("记录范围重叠。");
+            db.AsSpan(read, patch.At - read).CopyTo(result.AsSpan(write));
+            write += patch.At - read;
+            patch.Bytes.CopyTo(result, write);
+            write += patch.Bytes.Length;
+            read = patch.At + patch.Remove;
         }
         db.AsSpan(read).CopyTo(result.AsSpan(write));
         return result;

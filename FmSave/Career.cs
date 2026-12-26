@@ -7,12 +7,13 @@ public record Change(Person Person, Field Field, int Before, int After)
     public override string ToString() => $"{Person.Name}  ·  {Field.Name}     {Field.Format(Before)} → {Field.Format(After)}";
 }
 
-public sealed partial class Career
+public sealed partial class Career : IPersonSource
 {
     static readonly Field CA = new("能力", "当前能力 CA", -1, 1), PA = new("能力", "潜在能力 PA", -2, 1);
     static Field[] Group(string group, string names, string slots) => names.Split().Zip(slots.Split(),
         (name, slot) => new Field(group, name, int.Parse(slot))).ToArray();
     static readonly Field[] Positions = FmSave.People.Positions.Select((name, i) => new Field("位置", name, 54 + i, 1)).ToArray();
+    public static IReadOnlyList<Field> PlayerPositions { get; } = Array.AsReadOnly(Positions);
     public string Position(Person p)
     {
         if (p.Role != Role.Player) return p.Position;
@@ -21,14 +22,14 @@ public sealed partial class Career
         return string.Join(" / ", Positions.Where(f => Value(p, f) == best).Select(f => f.Name));
     }
 
-    static readonly Field[] Players = [CA,PA,
+    internal static readonly Field[] Players = [CA,PA,
         ..Positions,
         ..Group("技术","传中 盘带 射门 头球 远射 盯人 传球 点球 抢断 停球 技术 角球 界外球 任意球","0 1 2 3 4 5 7 8 9 22 23 27 30 35"),
         ..Group("精神","无球跑动 视野 预判 决断 防守站位 想象力 团队合作 工作投入 领导力 勇敢 侵略性 决心 镇定 集中","6 10 17 18 20 26 28 29 40 43 45 51 52 53"),
         ..Group("身体","爆发力 强壮 耐力 速度 弹跳 平衡 灵活 体质","34 36 37 38 39 42 46 50"),
         ..Group("门将","手控球 制空能力 禁区指挥 沟通 大脚开球 手抛球 一对一 反应 神经指数 出击倾向 击球倾向","11 12 13 14 15 16 19 21 31 32 33"),
         ..Group("其他","左脚 右脚 肮脏程度 稳定性 大赛发挥 受伤倾向 多面性","24 25 41 44 47 48 49")];
-    static readonly Field[] Staff = [CA,PA,
+    internal static readonly Field[] Staff = [CA,PA,
         ..Group("执教","进攻 防守 体能 控球 技术 战术 定位球 门将扑救 门将手控球 门将分球","34 35 36 37 38 39 51 27 41 42"),
         ..Group("管理","战术知识 人员管理 激励 决心","33 30 31 13"),new("管理","权威",4,1),new("管理","培养年轻球员",12,1),
         ..Group("评估","判断球员能力 判断球员潜力 判断职员能力 谈判","28 29 50 49"),
@@ -68,6 +69,7 @@ public sealed partial class Career
     public int Original(Person p, Field f) => ReadValue(archive.Db, p, f);
     static int ReadValue(byte[] db, Person p, Field f)
     {
+        if (f is FullNameField) return 0;
         int at = Offset(p, f);
         if (at < 0) return 0;
         return f.Kind switch
@@ -86,10 +88,19 @@ public sealed partial class Career
         if (!members.Contains(p) || !Fields(p).Contains(f)) throw new ArgumentException("字段与当前档案不匹配");
         if (value < f.Min || value > f.Max) throw new ArgumentOutOfRangeException(nameof(value));
         var key = (p, f); int old = Original(p, f);
+        if (f is FullNameField full) p.FullName = full.Format(value);
+        if (f.Index == 105) p.Birthday = DateOnly.FromDayNumber(value);
         if (old == value) changes.Remove(key);
         else changes[key] = new(p, f, old, value);
     }
-    public void Reset() => changes.Clear();
+    public void Reset()
+    {
+        foreach (var c in changes.Values.Where(x => x.Field.Index == 105))
+            c.Person.Birthday = DateOnly.FromDayNumber(c.Before);
+        foreach (var c in changes.Values.Where(x => x.Field is FullNameField))
+            c.Person.FullName = c.Field.Format(c.Before);
+        changes.Clear();
+    }
     public void SaveAs(string target)
     {
         target = Path.GetFullPath(target);
@@ -100,15 +111,17 @@ public sealed partial class Career
         if (!SHA256.HashData(original).SequenceEqual(hash)) throw new IOException("原档已发生变化，请重新打开。");
         var edited = archive.Db.ToArray();
         var additions = new List<Change>();
+        var names = new List<Change>();
         foreach (var change in changes.Values)
         {
             if (Current(change.Person) > Potential(change.Person)) throw new InvalidOperationException(change.Person.Name + " 的 CA 超过了 PA。");
             if (ContractError(change.Person) is { } error) throw new InvalidOperationException(change.Person.Name + " " + error);
             int at = Offset(change.Person, change.Field);
-            if (at < 0) additions.Add(change);
+            if (change.Field is FullNameField) names.Add(change);
+            else if (at < 0) additions.Add(change);
             else WriteValue(edited, at, change.Field, change.After);
         }
-        edited = AppendLanguages(edited, additions);
+        edited = ReplaceVariableData(edited, additions, names);
         string temp = target + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
@@ -125,7 +138,7 @@ public sealed partial class Career
                 {
                     var person = after[change.Person.Id];
                     var field = Fields(person).SingleOrDefault(f => f.Index == change.Field.Index);
-                    if (field == null || ReadValue(saved.Db, person, field) != change.After)
+                    if (field == null || field.Format(ReadValue(saved.Db, person, field)) != change.Field.Format(change.After))
                         throw new InvalidDataException("另存回读时字段校验失败，未生成新档。");
                 }
             }

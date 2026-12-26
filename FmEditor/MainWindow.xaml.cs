@@ -1,4 +1,5 @@
 using FmSave;
+using FmLive;
 using static FmSave.StaffDirectory;
 using Microsoft.Win32;
 using System.IO;
@@ -12,20 +13,24 @@ namespace FmEditor;
 
 public partial class MainWindow : Window
 {
-    Career? career;
+    IPersonSource? career;
+    LiveSession? Live => career as LiveSession;
     Person? person;
     Role role;
     int home = -1;
     string section = "";
-    bool working, switching, byPotential, ascending;
+    bool working, switching, ascending;
+    string sortKey = nameof(Row.CA);
     readonly Dictionary<Field, RadioButton> preferences = [];
     readonly Dictionary<Field, ProgressBar> meters = [];
     bool[] onlyHome = [true, true, false];
     readonly Stack<Change[]> back = new(), forward = new();
     readonly Dictionary<Field, TextBox> boxes = [];
-    class Row(Career data, Person item, int ca, int pa, bool edited) : INotifyPropertyChanged
+    class Row(IPersonSource data, Person item, int ca, int pa, bool edited) : INotifyPropertyChanged
     {
         public Person Item => item;
+        public int? Age => data.Age(Item);
+        public bool MissingAge => !Age.HasValue;
         public int CA => ca;
         public int PA => pa;
         public bool Edited => edited;
@@ -33,7 +38,7 @@ public partial class MainWindow : Window
         public void Update(int current, int potential, bool dirty)
         {
             ca = current; pa = potential; edited = dirty;
-            foreach (string property in new[] { nameof(CA), nameof(PA), nameof(Name), nameof(Position) })
+            foreach (string property in new[] { nameof(Age), nameof(MissingAge), nameof(CA), nameof(PA), nameof(Name), nameof(ShortName), nameof(Position) })
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(property));
         }
         public string Name => (Edited ? "●  " : "") + Item.Name;
@@ -49,6 +54,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        InitCurrency();
         Mode.ItemsSource = Modes;
         Mode.SelectedIndex = 0;
         Department.SelectedValuePath = Job.SelectedValuePath = nameof(Choice.Label);
@@ -58,8 +64,11 @@ public partial class MainWindow : Window
             Bio.Columns = ActualWidth < 1110 ? 2 : 3;
             Values.Columns = section == "合同" && ActualWidth < 1110 ? 1 : Bio.Columns;
         };
-        MaxHeight = SystemParameters.WorkArea.Height;
-        MaxWidth = SystemParameters.WorkArea.Width;
+        var work = SystemParameters.WorkArea;
+        MinWidth = Math.Min(MinWidth, work.Width);
+        MinHeight = Math.Min(MinHeight, work.Height);
+        Width = Math.Min(Width, work.Width);
+        Height = Math.Min(Height, work.Height);
         var folder = new DirectoryInfo(AppContext.BaseDirectory);
         while (folder.Parent != null && !File.Exists(Path.Combine(folder.FullName, "Fm2027.slnx"))) folder = folder.Parent;
         var directory = folder.Parent == null ? Environment.CurrentDirectory : folder.FullName;
@@ -86,12 +95,18 @@ public partial class MainWindow : Window
         Progress.Text = message ?? "";
     }
     void Error(Exception ex) => MessageBox.Show(this, ex.Message, "无法完成操作", MessageBoxButton.OK, MessageBoxImage.Warning);
-    bool CanLeave() => career?.Changes.Count is not > 0 || MessageBox.Show(this, "仍有未保存的修改。确定放弃这些修改吗？", "未保存的修改", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
+    bool CanLeave()
+    {
+        if (Live != null) return ConfirmDisconnect();
+        return career is not Career { Changes.Count: > 0 } || MessageBox.Show(this, "仍有未保存的修改。确定放弃这些修改吗？",
+            "未保存的修改", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
+    }
     void OnClosing(object? sender, CancelEventArgs e)
     {
         if (working) { e.Cancel = true; return; }
         CommitFocused();
         e.Cancel = !CanLeave();
+        if (!e.Cancel) { watcher.Stop(); syncing?.Cancel(); Live?.Dispose(); }
     }
     async void OpenClick(object sender, RoutedEventArgs e)
     {
@@ -105,7 +120,7 @@ public partial class MainWindow : Window
 
     async Task Open(string file)
     {
-        if (working) return;
+        if (working || Live != null) return;
         CommitFocused();
         if (!CanLeave()) return;
         SetBusy("正在读取存档并建立人物索引…");
@@ -118,18 +133,25 @@ public partial class MainWindow : Window
         finally { SetBusy(null); }
     }
 
-    void Attach(Career next, Person? selected)
+    void Attach(IPersonSource next, Person? selected)
     {
         career = next;
+        if (selected == null) playerFilter = PlayerFilter.Empty;
+        UpdateCurrency();
         staff = [];
         back.Clear(); forward.Clear();
-        home = next.People.FirstOrDefault(p => p.Role == Role.Manager)?.Team ?? -1;
-        FileInfo.Text = next.Club + "    /    " + Path.GetFileName(next.Source);
-        FileInfo.ToolTip = next.Source;
-        Version.Text = (next.GameDate is { } date ? $"{date:yyyy-MM-dd}    ·    " : "") + "FM " + next.Version + "    ·    " + next.People.Count.ToString("N0") + " 人";
+        var manager = next is LiveSession game ? game.Manager : next.People.FirstOrDefault(p => p.Role == Role.Manager);
+        home = manager?.Team ?? -1;
+        ShowMode();
+        if (next is Career file)
+        {
+            FileInfo.Text = file.Club + "    /    " + Path.GetFileName(file.Source);
+            FileInfo.ToolTip = file.Source;
+            Version.Text = (file.GameDate is { } date ? $"{date:yyyy-MM-dd}    ·    " : "") + "FM " + file.Version + "    ·    " + file.People.Count.ToString("N0") + " 人";
+        }
         Welcome.Visibility = Visibility.Collapsed;
         Workspace.Visibility = Visibility.Visible;
-        onlyHome = [home is >= 0 and < 65535, home is >= 0 and < 65535, false];
+        onlyHome = [HasHome, HasHome, false];
         if (selected != null && selected.Team != home) onlyHome[(int)selected.Role] = false;
         Switch(selected?.Role ?? Role.Player, selected?.Id);
     }
@@ -140,9 +162,9 @@ public partial class MainWindow : Window
         {
             Content = caption,
             Tag = icon,
-            Padding = primary ? new Thickness(2, 8, 2, 8) : new Thickness(5, 7, 5, 7),
+            Padding = primary ? new Thickness(2, 8, 2, 8) : new Thickness(11, 8, 11, 8),
             Margin = primary ? new Thickness(0) : new Thickness(0, 7, 4, 7),
-            FontSize = 13,
+            FontSize = 14,
             Background = ColorOf(!active ? "#00000000" : primary ? "#183953" : "#DCF6ED"),
             Foreground = ColorOf(!active ? "#51677B" : primary ? "#FFFFFF" : "#00765F"),
             BorderBrush = Brushes.Transparent
@@ -154,6 +176,10 @@ public partial class MainWindow : Window
     {
         switching = true;
         role = r;
+        if (r == Role.Player && id != null && playerFilter.Active &&
+            career!.People.FirstOrDefault(p => p.Role == r && p.Id == id) is { } targetPlayer &&
+            !playerFilter.Matches(career, targetPlayer)) playerFilter = PlayerFilter.Empty;
+        UpdateFilterBar();
         Mine.IsChecked = onlyHome[(int)r];
         StaffFilters.Visibility = StaffSummary.Visibility = ShowIf(r == Role.Staff);
         if (r == Role.Staff)
@@ -166,7 +192,7 @@ public partial class MainWindow : Window
         foreach (var item in Enum.GetValues<Role>())
             Navigation.Children.Add(Tab(Label(item), role == item, () => Switch(item),
                 item switch { Role.Player => "\uE77B", Role.Staff => "\uE716", _ => "\uE734" }));
-        Mine.Visibility = ShowIf(role != Role.Manager && home is >= 0 and < 65535);
+        Mine.Visibility = ShowIf(role != Role.Manager && HasHome);
         RosterTitle.Text = r == Role.Player ? "姓名 / 位置" : "姓名 / 岗位";
         Search.Clear();
         section = "";
@@ -189,15 +215,14 @@ public partial class MainWindow : Window
     }
     void SortClick(object sender, RoutedEventArgs e)
     {
-        ascending = byPotential == (sender == SortPA) && !ascending;
-        byPotential = sender == SortPA;
+        string next = sender == SortAge ? nameof(Row.Age) : sender == SortPA ? nameof(Row.PA) : nameof(Row.CA);
+        ascending = sortKey == next ? !ascending : next == nameof(Row.Age);
+        sortKey = next;
         Filter();
     }
-    void Filter(uint? id = null)
+    IEnumerable<Person> Query(IPersonSource data, PlayerFilter criteria)
     {
-        if (career == null) return;
         string query = Search.Text.Trim();
-        var dirty = career.Changes.Select(c => c.Person).ToHashSet();
         bool Match(Person p) => query.Length == 0 || p.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
             p.FullName.Contains(query, StringComparison.OrdinalIgnoreCase) || p.Id.ToString() == query ||
             p.Position.Contains(query, StringComparison.OrdinalIgnoreCase) || TeamName(p).Contains(query, StringComparison.OrdinalIgnoreCase);
@@ -205,22 +230,44 @@ public partial class MainWindow : Window
         var job = SelectedJob;
         bool mine = Mine.IsChecked == true;
         var source = role == Role.Staff ? staff.Where(p => Includes(p, team) && (job == AnyJob || p.Position == job)) :
-            career.People.Where(p => p.Role == role && (role == Role.Manager || !mine || p.Team == home));
-        var rows = source.Where(Match)
-            .Select(p => new Row(career, p, career.Current(p), career.Potential(p), dirty.Contains(p))).ToList();
+            data.People.Where(p => p.Role == role && (role == Role.Manager || !mine || p.Team == home));
+        if (role == Role.Player && criteria.Active) source = source.Where(p => criteria.Matches(data, p));
+        return query.Length == 0 ? source : source.Where(Match);
+    }
+    void Filter(uint? id = null, Person? restore = null)
+    {
+        if (career == null) return;
+        var dirty = (career as Career)?.Changes.Select(c => c.Person).ToHashSet();
+        var rows = Query(career, playerFilter)
+            .Select(p => new Row(career, p, career.Current(p), career.Potential(p), dirty?.Contains(p) == true)).ToList();
         var arrow = ascending ? " ↑" : " ↓";
-        SortCA.Content = "CA" + (byPotential ? "" : arrow);
-        SortPA.Content = "PA" + (byPotential ? arrow : "");
-        string key = byPotential ? "PA" : "CA";
-        Count.Text = $"{rows.Count:N0} 人    ·    {key} {(ascending ? "升序" : "降序")}";
+        SortAge.Content = "Age" + (sortKey == nameof(Row.Age) ? arrow : "");
+        SortCA.Content = "CA" + (sortKey == nameof(Row.CA) ? arrow : "");
+        SortPA.Content = "PA" + (sortKey == nameof(Row.PA) ? arrow : "");
+        string label = sortKey == nameof(Row.Age) ? "年龄" : sortKey;
+        Count.Text = $"{rows.Count:N0} 人    ·    {label} {(ascending ? "升序" : "降序")}";
         var view = new System.Windows.Data.ListCollectionView(rows);
-        view.SortDescriptions.Add(new SortDescription(key, ascending ? ListSortDirection.Ascending : ListSortDirection.Descending));
+        if (sortKey == nameof(Row.Age))
+            view.SortDescriptions.Add(new SortDescription(nameof(Row.MissingAge), ListSortDirection.Ascending));
+        view.SortDescriptions.Add(new SortDescription(sortKey, ascending ? ListSortDirection.Ascending : ListSortDirection.Descending));
         view.SortDescriptions.Add(new SortDescription("Item.Name", ListSortDirection.Ascending));
-        view.IsLiveSorting = true;
+        // WPF live sorting creates observers per item. Avoid that cost for full-world searches.
+        view.IsLiveSorting = Live == null || rows.Count <= 10000;
         Roster.ItemsSource = view;
-        Roster.SelectedItem = rows.FirstOrDefault(x => x.Item.Id == id) ?? view.Cast<Row>().FirstOrDefault();
+        if (restore == null)
+            Roster.SelectedItem = rows.FirstOrDefault(x => x.Item.Id == id) ?? view.Cast<Row>().FirstOrDefault();
+        else
+        {
+            var matches = rows.Where(x => x.Item.Id == restore.Id && x.Item.Role == restore.Role &&
+                x.Item.Birthday == restore.Birthday && x.Item.FullName == restore.FullName).Take(2).ToArray();
+            Roster.SelectedItem = matches.Length == 1 ? matches[0] : null;
+        }
         if (Roster.SelectedItem != null) Roster.ScrollIntoView(Roster.SelectedItem);
-        else Blank();
+        else
+        {
+            Blank();
+            if (restore != null) EmptyMessage.Text = "当前筛选下无法唯一识别原人物，请重新选择";
+        }
     }
     void Blank()
     {
@@ -230,11 +277,12 @@ public partial class MainWindow : Window
         EmptyMessage.Text = role == Role.Staff && Search.Text.Trim().Length == 0 && SelectedJob != AnyJob ?
             $"未找到「{SelectedJob}」的任职记录" : "未找到匹配记录";
         boxes.Clear(); meters.Clear(); preferences.Clear();
-        Reset.IsEnabled = false;
+        Reset.IsEnabled = LiveRefresh.IsEnabled = false;
     }
     void SelectPerson(object sender, SelectionChangedEventArgs e)
     {
         if (Roster.SelectedItem is not Row row) { Blank(); return; }
+        if (Live is { } session && !ReadLive(session, row.Item)) return;
         person = row.Item;
         Details.Visibility = Visibility.Visible;
         Empty.Visibility = Visibility.Collapsed;
@@ -245,14 +293,13 @@ public partial class MainWindow : Window
         Initial.Foreground = ColorOf(row.Accent);
         Estimate.Visibility = Visibility.Collapsed;
         UpdateSubtitle(p);
-        if (!Sections(p).Contains(section)) section = Preferred(p);
         Draw();
     }
 
     IEnumerable<string> Sections(Person p)
     {
         if (role == Role.Staff && p.Department is Coaching or Medical or Recruitment) yield return "岗位重点";
-        foreach (var group in Career.Fields(p).Skip(2).Select(f => f.Group).Distinct()) yield return group;
+        foreach (var group in Career.Fields(p).Skip(2).Where(f => f.Group != "档案").Select(f => PageFor(f.Group)).Distinct()) yield return group;
         foreach (var extra in new[] { "合同", "语言" })
             if (!Career.Fields(p).Any(f => f.Group == extra)) yield return extra;
         yield return "档案";
@@ -261,6 +308,7 @@ public partial class MainWindow : Window
     void Draw()
     {
         if (person == null) return;
+        if (!Sections(person).Contains(section)) section = Preferred(person);
         Bio.Columns = ActualWidth < 1110 ? 2 : 3;
         Values.Columns = section == "合同" && ActualWidth < 1110 ? 1 : Bio.Columns;
         Values.Children.Clear(); Bio.Children.Clear(); Tabs.Children.Clear(); Abilities.Children.Clear(); boxes.Clear(); meters.Clear(); preferences.Clear();
@@ -269,22 +317,42 @@ public partial class MainWindow : Window
             Tabs.Children.Add(Tab(group == "岗位" ? "岗位偏好" : group, section == group, () => { section = group; Draw(); }));
         foreach (var f in fields.Take(2)) Abilities.Children.Add(Input(person, f));
         Bio.Visibility = ShowIf(section == "档案");
-        if (section == "档案") Profile(person);
+        GroupBoard.Children.Clear();
+        GroupBoard.Visibility = ShowIf(IsGrouped);
+        if (IsGrouped) DrawGroups(person, fields);
+        else if (section == "档案") Profile(person);
         else
         {
-            var current = section == "岗位重点" ? KeyFields(person) : fields.Where(f => f.Group == section || (section == "管理" && f.Name == "适应性"));
+            var current = section == "岗位重点" ? KeyFields(person) : fields.Where(f => f.Group == section);
             foreach (var f in current) Values.Children.Add(Input(person, f));
+        }
+        if (section == "语言" && Live is { } game)
+        {
+            var target = person;
+            var reason = game.StructureBlock(target);
+            var add = new Button { Content = "添加语言（实验）", Tag = "\uE710", Margin = new Thickness(4),
+                Foreground = ColorOf("#007762"), BorderBrush = ColorOf("#8ED6C6"), Background = ColorOf("#E9FAF4"),
+                ToolTip = reason ?? "搜索当前生涯的语言库并设置熟练度", IsEnabled = reason == null };
+            add.Click += (_, _) => ChangeList(target, false);
+            Values.Children.Add(add);
         }
         ShowEmployment(person);
         FieldHint.Text = section switch
         {
-            "位置" => "熟练度为 1–20，列表显示最高的位置，可并列。修改位置不联动 CA / PA。",
+            "档案" when Live != null => "点击带铅笔的项目修改。点击所属球队选择转会目标（实验），请先备份并暂停游戏。",
+            "档案" => "点击带铅笔的项目修改。灰色项目仅供查看。",
+            "岗位" when Live != null => "岗位偏好按 1–20 分单项调整，不改变当前任职。最高分可并列。",
+            "合同" when Live != null && Values.Children.Count == 0 => "未识别有效的当前合同。请核对是否自由身或合同已变更。",
+            "合同" when Live != null => "点击周薪可查看和输入完整金额。开始和签约日期不得晚于游戏日期，到期日不得早于游戏日期。特殊合同可能只读。",
+            "语言" when Live != null => "熟练度为 1–10，国籍带来的母语可能另行显示。新增语言为实验功能，仅在暂停的备份副本中使用。",
             "岗位" => "点选圆圈将该岗位偏好设为 20，其他满分降至 19。也可分别输入 1–20，保留并列。当前任职不变。",
             "语言" when Values.Children.Count == 0 => "未识别到可安全编辑的语言记录。",
             "语言" => "已有语言熟练度 1–10。带 ＋ 的项目为可追加语言，0 表示不添加。母语可能由国籍决定。新增为实验功能，请保留原档。",
             "合同" when Values.Children.Count == 0 => "未识别到可编辑的常规合同。租借、待确认或特殊合同不开放写入。",
-            "合同" => "日期按 yyyy-MM-dd 输入，须覆盖存档日期。周薪用英镑整数，游戏显示的其他币种需先换算。仅修改当前合同。",
+            "合同" => "日期按 yyyy-MM-dd 输入，须覆盖存档日期。点击周薪，按所选币种输入完整金额。仅修改当前合同。",
+            "资料" when Live != null => "声誉范围 0–10000。" + (person.Role == Role.Player ? "点击参考金额可查看完整数值，游戏可能显示估值区间或重新计算。" : ""),
             "资料" => "声誉范围 0–10000，本土和当前声誉顺序为推断。" + (person.Role == Role.Player ? "参考金额可能与估值或要价有关，游戏可能重算。" : ""),
+            "个性" when Live != null => "个性范围 1–20。职员的适应性也显示在「职员能力」的管理栏，两处共用同一个数值。",
             "个性" => "隐藏个性值为 1–20，字段次序由存档样本推断。修改不会联动 CA / PA。",
             _ => ""
         };
@@ -293,22 +361,82 @@ public partial class MainWindow : Window
         Refresh();
     }
 
-    UIElement Input(Person p, Field f)
+    UIElement Input(Person p, Field f, bool compact = false)
     {
         var box = new TextBox
         {
             Text = f.Format(career!.Value(p, f)),
             Style = (Style)FindResource("Number"),
-            Width = f.Kind == Storage.Date ? 111 : f.Kind == Storage.Money ? 100 : f.Max >= 1000 ? 70 : f.Index < 0 ? 65 : 47,
-            Height = f.Index < 0 ? 39 : 33,
-            FontSize = f.Index < 0 ? 20 : 16,
+            Width = compact ? 40 : f.Kind == Storage.Date ? 111 : f.Kind == Storage.Money ? 118 : f.Max >= 1000 ? 70 : f.Index < 0 ? 65 : 47,
+            Height = compact ? 28 : f.Index < 0 ? 39 : 33,
+            FontSize = f.Index < 0 ? 20 : f.Kind == Storage.Money ? 14 : 16,
             MaxLength = f.Kind == Storage.Date ? 10 : Math.Max(3, f.Max.ToString().Length),
             IsUndoEnabled = false,
             Tag = (p, f),
             ToolTip = "原值 " + f.Format(career.Original(p, f)) + "    ·    " + f.Range
         };
-        System.Windows.Automation.AutomationProperties.SetName(box, f.Name);
+        System.Windows.Automation.AutomationProperties.SetName(box, FieldLabel(f));
         boxes[f] = box;
+        if (f.Kind == Storage.Money) BindMoney(p, f, box);
+        else if (Live is { } session) ConfigureLiveField(session, p, f, box);
+        else BindOfflineInput((Career)career, p, f, box);
+        var dock = new DockPanel();
+        DockPanel.SetDock(box, Dock.Right); dock.Children.Add(box);
+        if (f.Group == "岗位" && Live == null)
+        {
+            var radio = new RadioButton { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 7, 0), ToolTip = "首选" + f.Name, GroupName = "PreferredRole" };
+            System.Windows.Automation.AutomationProperties.SetName(radio, "首选" + f.Name);
+            radio.Click += (_, _) => { if (person == p) Apply(((Career)career).Prefer(p, f)); };
+            preferences[f] = radio;
+            dock.Children.Add(radio);
+        }
+        var label = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, f.Max > 200 ? 6 : 12, 0) };
+        label.Children.Add(new TextBlock
+        {
+            Text = compact ? ShortLabel(f) : FieldLabel(f),
+            FontWeight = f.Index < 0 ? FontWeights.SemiBold : FontWeights.Normal,
+            FontSize = 14,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            ToolTip = f.Kind == Storage.Money ? FieldLabel(f) + "（" + Money.Name + "）" : f.Name
+        });
+        var meter = new ProgressBar
+        {
+            Style = (Style)FindResource("Meter"),
+            Maximum = f.Max,
+            Visibility = ShowIf(f.Group != "合同" && f.Kind != Storage.Money),
+            Margin = new Thickness(0, 6, 0, 0),
+            IsHitTestVisible = false
+        };
+        if (f.Index < 0) meter.Background = ColorOf(f.Index == -1 ? "#C1E8DF" : "#DBD8F6");
+        if (compact)
+        {
+            DockPanel.SetDock(label, Dock.Left);
+            dock.Children.Add(label);
+            meter.VerticalAlignment = VerticalAlignment.Center;
+            meter.Margin = new Thickness(0, 0, 10, 0);
+            meter.Height = 4;
+            dock.Children.Add(meter);
+        }
+        else
+        {
+            label.Children.Add(meter);
+            dock.Children.Add(label);
+        }
+        meters[f] = meter;
+        return new Border
+        {
+            Child = dock,
+            CornerRadius = new CornerRadius(compact ? 0 : 9),
+            Margin = compact ? new Thickness(0) : new Thickness(4),
+            BorderThickness = compact ? new Thickness(0, 0, 0, 1) : new Thickness(0),
+            BorderBrush = ColorOf("#E9EFF4"),
+            Padding = compact ? new Thickness(3, 2, 1, 2) : f.Index < 0 ? new Thickness(14, 10, 12, 10) : new Thickness(12, 8, 9, 8),
+            Background = compact ? Brushes.White : ColorOf(f.Index == -1 ? "#E1F7F0" : f.Index == -2 ? "#F0EEFC" : "#F5F8FB")
+        };
+    }
+
+    void BindOfflineInput(Career career, Person p, Field f, TextBox box)
+    {
         box.GotKeyboardFocus += (_, _) => box.Dispatcher.BeginInvoke(new Action(box.SelectAll));
         box.TextChanged += (_, _) =>
         {
@@ -324,49 +452,12 @@ public partial class MainWindow : Window
             if (e.Key == Key.Escape) { box.Text = f.Format(career.Value(p, f)); Refresh(); box.SelectAll(); e.Handled = true; }
             if (e.Key == Key.Enter) { Commit(box); box.SelectAll(); e.Handled = true; }
         };
-        var dock = new DockPanel();
-        DockPanel.SetDock(box, Dock.Right); dock.Children.Add(box);
-        if (f.Group == "岗位")
-        {
-            var radio = new RadioButton { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 7, 0), ToolTip = "首选" + f.Name, GroupName = "PreferredRole" };
-            System.Windows.Automation.AutomationProperties.SetName(radio, "首选" + f.Name);
-            radio.Click += (_, _) => { if (person == p) Apply(career.Prefer(p, f)); };
-            preferences[f] = radio;
-            dock.Children.Add(radio);
-        }
-        var label = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, f.Max > 200 ? 6 : 12, 0) };
-        label.Children.Add(new TextBlock
-        {
-            Text = FieldLabel(f),
-            FontWeight = f.Index < 0 ? FontWeights.SemiBold : FontWeights.Normal,
-            FontSize = 13.5,
-            TextTrimming = TextTrimming.CharacterEllipsis,
-            ToolTip = f.Name
-        });
-        var meter = new ProgressBar
-        {
-            Style = (Style)FindResource("Meter"),
-            Maximum = f.Max,
-            Visibility = ShowIf(f.Group != "合同" && f.Kind != Storage.Money),
-            Margin = new Thickness(0, 6, 0, 0),
-            IsHitTestVisible = false
-        };
-        if (f.Index < 0) meter.Background = ColorOf(f.Index == -1 ? "#C1E8DF" : "#DBD8F6");
-        label.Children.Add(meter);
-        meters[f] = meter;
-        dock.Children.Add(label);
-        return new Border
-        {
-            Child = dock,
-            CornerRadius = new CornerRadius(9),
-            Margin = new Thickness(4),
-            Padding = f.Index < 0 ? new Thickness(14, 10, 12, 10) : new Thickness(12, 8, 9, 8),
-            Background = ColorOf(f.Index == -1 ? "#E1F7F0" : f.Index == -2 ? "#F0EEFC" : "#F5F8FB")
-        };
     }
 
-    static string FieldLabel(Field f) => f.Kind == Storage.Language && f.Min == 0 ? "＋ " + f.Name : f.Name switch
+    internal static string FieldLabel(Field f) => f.Kind == Storage.Language && f.Min == 0 ? "＋ " + f.Name : f.Name switch
     {
+        "周薪（英镑）" => "周薪",
+        "参考金额（英镑）" => "参考金额",
         "想象力" => "才华（想象力）",
         "决心" => "意志力（决心）",
         "点球" => "罚点球",
@@ -383,7 +474,7 @@ public partial class MainWindow : Window
     void Commit(TextBox box)
     {
         var (p, f) = ((Person, Field))box.Tag;
-        if (career == null || person != p) return;
+        if (box.IsReadOnly || this.career is not Career career || person != p) return;
         int old = career.Value(p, f);
         if (!f.TryParse(box.Text, out int v))
         {
@@ -404,28 +495,18 @@ public partial class MainWindow : Window
     }
     void Apply(Change[] edits)
     {
-        if (edits.Length == 0) return;
+        if (edits.Length == 0 || this.career is not Career career) return;
         foreach (var c in edits) career!.Set(c.Person, c.Field, c.After);
         Estimate.Visibility = Visibility.Collapsed;
         back.Push(edits); forward.Clear();
-        Refresh();
+        if (section == "档案") Draw(); else Refresh();
     }
 
     void Refresh()
     {
         if (career == null) return;
-        int n = career.Changes.Count;
-        Save.IsEnabled = Changes.IsEnabled = n > 0;
-        Changes.Content = $"查看变更（{n}）";
-        Undo.IsEnabled = back.Count > 0; Redo.IsEnabled = forward.Count > 0;
-        Reset.IsEnabled = career.Changes.Any(c => c.Person == person);
-        var bad = career.Changes.Select(c => c.Person).FirstOrDefault(p => career.Current(p) > career.Potential(p));
-        var invalid = career.Changes.Select(c => c.Person).Distinct().FirstOrDefault(p => career.ContractError(p) != null);
-        if (bad != null || invalid != null) Save.IsEnabled = false;
-        Status.Foreground = ColorOf(!Save.IsEnabled && n > 0 ? "#AE480D" : "#007767");
-        StateIcon.Text = bad != null || invalid != null ? "\uE7BA" : n == 0 ? "\uE73E" : "\uE70F";
-        StateIcon.Foreground = Status.Foreground;
-        Status.Text = invalid != null ? invalid.Name + " 的" + career.ContractError(invalid) : bad != null ? $"{bad.Name} 的 CA 超过 PA {career.Current(bad) - career.Potential(bad)} 点，请调整后另存。" : n == 0 ? "没有待保存的修改    ·    原档受保护" : $"已修改 {career.Changes.Select(c => c.Person).Distinct().Count()} 人，共 {n} 项    ·    另存后生效";
+        if (career is Career file) RefreshOffline(file);
+        else RefreshOnline((LiveSession)career);
         if (person == null) return;
         int gap = career.Potential(person) - career.Current(person);
         Growth.Text = gap >= 0 ? $"成长空间   +{gap}" : $"CA 超出 PA   {-gap}";
@@ -442,19 +523,56 @@ public partial class MainWindow : Window
             bool changed = v != career.Original(person, f);
             meters[f].Value = v;
             meters[f].Foreground = ColorOf(changed ? "#E5A126" : f.Index == -2 ? "#806ADB" : f.Index == -1 || v >= 15 ? "#0CAA8D" : v >= 10 ? "#6B99C6" : "#A6B8C8");
-            box.Text = f.Format(v);
+            if (f.Kind == Storage.Money)
+            {
+                box.Text = Money.Compact(f, v);
+                box.ToolTip = Money.Detail(v) + (changed ? "    原值 " + Money.Detail(career.Original(person, f)) : "") +
+                    "\n" + (Live?.ReadOnlyReason(person, f) ?? "点击或按 Enter 修改完整金额");
+            }
+            else box.Text = Live != null && v == 0 && f.Min > 0 ? "—" : f.Format(v);
             box.Background = ColorOf(changed ? "#FFF2CB" : "#FFFFFF");
             box.BorderBrush = ColorOf(changed ? "#DF9C23" : "#DCE4EB");
             box.Foreground = ColorOf(f.Index == -2 ? "#514797" : v >= 15 ? "#007768" : "#233D51");
         }
+        TitleName.Text = person.Name;
+        TitleName.ToolTip = person.FullName;
+        Initial.Text = Initials(person.Name);
+        if (Live != null) UpdateLiveHeader(Live);
         UpdateSubtitle(person); ShowEmployment(person);
         if (Roster.SelectedItem is Row row)
         {
             row.Update(career.Current(person), career.Potential(person), Reset.IsEnabled);
+            if (role == Role.Player && playerFilter.Active)
+            {
+                UpdateFilterBar();
+                if (!playerFilter.Matches(career, person))
+                {
+                    Criteria.Text = "本次修改已超出筛选范围";
+                    Criteria.Foreground = ColorOf("#A44D0A");
+                    Criteria.ToolTip = playerFilter.Summary() + "\n保留当前球员，重新筛选时更新名单。";
+                }
+            }
         }
+    }
+    void RefreshOffline(Career career)
+    {
+        int n = career.Changes.Count;
+        Save.IsEnabled = Changes.IsEnabled = n > 0;
+        Changes.Content = $"查看变更（{n}）";
+        Undo.IsEnabled = back.Count > 0; Redo.IsEnabled = forward.Count > 0;
+        Reset.IsEnabled = career.Changes.Any(c => c.Person == person);
+        var bad = career.Changes.Select(c => c.Person).FirstOrDefault(p => career.Current(p) > career.Potential(p));
+        var invalid = career.Changes.Select(c => c.Person).Distinct().FirstOrDefault(p => career.ContractError(p) != null);
+        if (bad != null || invalid != null) Save.IsEnabled = false;
+        Status.Foreground = ColorOf(!Save.IsEnabled && n > 0 ? "#AE480D" : "#007767");
+        StateIcon.Text = bad != null || invalid != null ? "\uE7BA" : n == 0 ? "\uE73E" : "\uE70F";
+        StateIcon.Foreground = Status.Foreground;
+        Status.Text = invalid != null ? invalid.Name + " 的" + career.ContractError(invalid) : bad != null ? $"{bad.Name} 的 CA 超过 PA {career.Current(bad) - career.Potential(bad)} 点，请调整后另存。" : n == 0 ? "没有待保存的修改    ·    原档受保护" : $"已修改 {career.Changes.Select(c => c.Person).Distinct().Count()} 人，共 {n} 项    ·    另存后生效";
     }
     void History(bool redo)
     {
+        if (Live is { } session) { LiveHistory(session, redo); return; }
+        if (this.career is not Career career) return;
         CommitFocused();
         var from = redo ? forward : back;
         if (!from.TryPop(out var edits)) return;
@@ -471,16 +589,25 @@ public partial class MainWindow : Window
                 Switch(who.Role, who.Id);
             }
         }
-        if (edits[0].Field.Index >= 0) section = edits[0].Field.Group;
+        if (edits[0].Field.Index >= 0) section = PageFor(edits[0].Field.Group);
         Estimate.Visibility = Visibility.Collapsed;
         Draw();
     }
-    void ResetClick(object s, RoutedEventArgs e) => Apply(career!.Changes.Where(c => c.Person == person).Select(c => new Change(c.Person, c.Field, c.After, c.Before)).ToArray());
+    void ResetClick(object s, RoutedEventArgs e)
+    {
+        if (career is Career file)
+            Apply(file.Changes.Where(c => c.Person == person).Select(c => new Change(c.Person, c.Field, c.After, c.Before)).ToArray());
+    }
     void UndoClick(object s, RoutedEventArgs e) => History(false);
     void RedoClick(object s, RoutedEventArgs e) => History(true);
     void ReviewClick(object s, RoutedEventArgs e) => Review(false);
     bool Review(bool save)
     {
+        if (this.career is not Career career)
+        {
+            if (Live != null) ShowLiveLog(Live);
+            return false;
+        }
         var dialog = new Window { Owner = this, Title = save ? "确认另存新档" : "待保存的修改", Width = 610, Height = 440, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = ColorOf("#F1F4F8"), FontFamily = FontFamily, FontSize = 14 };
         dialog.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/FmEditor;component/Theme.xaml", UriKind.Relative) });
         var root = new DockPanel { Margin = new Thickness(18) };
@@ -500,7 +627,7 @@ public partial class MainWindow : Window
             var warning = new TextBlock { Text = "本次会追加语言记录。该功能处于实验阶段，请保留原档，在游戏中载入并推进日期核对。", Foreground = ColorOf("#A44D0A"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) };
             DockPanel.SetDock(warning, Dock.Top); root.Children.Add(warning);
         }
-        var list = new ListBox { ItemsSource = career.Changes.OrderBy(c => c.Person.Name).Select(c => $"{c.Person.Id}    {c}").ToList() };
+        var list = new ListBox { ItemsSource = career.Changes.OrderBy(c => c.Person.Name).Select(c => $"{c.Person.Id}    {ChangeText(c)}").ToList() };
         root.Children.Add(list);
         return dialog.ShowDialog() == true;
     }
@@ -508,7 +635,8 @@ public partial class MainWindow : Window
     async Task SaveCopy()
     {
         CommitFocused();
-        if (career == null || career.Changes.Count == 0 || !Save.IsEnabled || !Review(true)) return;
+        if (Live != null) { SaveHelp(); return; }
+        if (this.career is not Career career || career.Changes.Count == 0 || !Save.IsEnabled || !Review(true)) return;
         var original = career.Source;
         var picker = new SaveFileDialog
         {
@@ -533,12 +661,12 @@ public partial class MainWindow : Window
     }
     async void Hotkey(object s, KeyEventArgs e)
     {
-        if (working || !Keyboard.Modifiers.HasFlag(ModifierKeys.Control)) return;
+        if (working || Live?.NeedsRefresh == true || !Keyboard.Modifiers.HasFlag(ModifierKeys.Control)) return;
         if (Keyboard.FocusedElement == Search && e.Key is Key.Z or Key.Y) return;
         e.Handled = true;
         switch (e.Key)
         {
-            case Key.O: OpenClick(this, e); break;
+            case Key.O: if (Live == null) OpenClick(this, e); break;
             case Key.F: Search.Focus(); Search.SelectAll(); break;
             case Key.S: await SaveCopy(); break;
             case Key.Z: History(false); break;

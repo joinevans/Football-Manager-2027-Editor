@@ -1,5 +1,5 @@
 <Window x:Class="FmEditor.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
- xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="FM27  存档编辑器" Height="850" Width="1280"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="FM27  存档编辑器" Height="1040" Width="1640"
  MinWidth="980" MinHeight="650" WindowStartupLocation="CenterScreen" Background="#F0F4F8" Foreground="#142D43"
  Icon="/FmEditor;component/Crest.ico" FontFamily="Microsoft YaHei UI" FontSize="14" UseLayoutRounding="True"
  PreviewKeyDown="Hotkey" Closing="OnClosing" AllowDrop="True" Drop="Dropped">
@@ -11,7 +11,9 @@
    <Border DockPanel.Dock="Top" Background="#102640" Padding="19,11,22,11">
     <DockPanel>
      <Button x:Name="Save" DockPanel.Dock="Right" Style="{StaticResource Action}" Click="SaveClick" IsEnabled="False" Content="另存新档" Tag="&#xE792;" ToolTip="Ctrl + Shift + S"/>
-     <Button DockPanel.Dock="Right" Background="#223C56" BorderBrush="#405872" Foreground="White" Tag="&#xE8B7;" Click="OpenClick" Content="打开存档" Margin="0,0,10,0" ToolTip="Ctrl + O"/>
+     <Button x:Name="ConnectButton" DockPanel.Dock="Right" Background="#173F48" BorderBrush="#38796E" Foreground="#78F2CE" Tag="&#xE968;" Click="OnlineClick" Content="在线编辑" Margin="0,0,10,0"/>
+     <Button x:Name="OpenButton" DockPanel.Dock="Right" Background="#223C56" BorderBrush="#405872" Foreground="White" Tag="&#xE8B7;" Click="OpenClick" Content="打开存档" Margin="0,0,10,0" ToolTip="Ctrl + O"/>
+     <Button x:Name="CurrencyButton" DockPanel.Dock="Right" Background="#223C56" BorderBrush="#405872" Foreground="White" Click="CurrencyClick" Margin="0,0,10,0" Padding="11,8" AutomationProperties.Name="货币设置"/>
      <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
       <Viewbox Width="37" Height="37">
        <Canvas Width="40" Height="40">
@@ -22,7 +24,7 @@
        </Canvas>
       </Viewbox>
       <TextBlock FontFamily="Segoe UI Black" FontStyle="Italic" FontSize="25" Foreground="White" Margin="6,0,0,2" Text="FM"><Run Foreground="#48E0BC" Text="27"/></TextBlock>
-      <TextBlock Foreground="White" FontWeight="SemiBold" FontSize="16" Text="存档编辑器" Margin="12,0,22,0" VerticalAlignment="Center"/>
+      <TextBlock x:Name="ModeTitle" Foreground="White" FontWeight="SemiBold" FontSize="16" Text="存档编辑器" Margin="12,0,22,0" VerticalAlignment="Center"/>
       <Border Background="#39546D" Width="1" Height="22" Margin="0,0,20,0"/>
      </StackPanel>
      <TextBlock x:Name="FileInfo" TextTrimming="CharacterEllipsis" Foreground="#CBDBEA" FontSize="13" VerticalAlignment="Center" Margin="0,0,12,0"/>
@@ -31,6 +33,7 @@
    <Border DockPanel.Dock="Bottom" Padding="20,8" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0">
     <DockPanel>
      <TextBlock x:Name="Version" DockPanel.Dock="Right" Style="{StaticResource Caption}" Text="Windows   /   FM 27.2.1"/>
+     <Button x:Name="LastLog" DockPanel.Dock="Right" Padding="6,0" Margin="8,0" FontSize="12" Content="上次修改记录" Visibility="Collapsed" Click="LastLogClick"/>
      <TextBlock x:Name="StateIcon" Text="&#xE73E;" Style="{StaticResource Icon}" Margin="0,0,8,0" Foreground="{StaticResource Teal}" FontSize="12"/>
      <TextBlock x:Name="Status" FontSize="12" Foreground="{StaticResource Teal}" Text="本地编辑    ·    始终保留原始存档" TextTrimming="CharacterEllipsis"/>
     </DockPanel>
@@ -56,6 +59,7 @@
       </Border>
       <StackPanel Margin="28,23,28,26">
        <Button Background="#007C69" Foreground="White" BorderBrush="#007C69" Content="浏览本地存档" Tag="&#xE8B7;" Click="OpenClick" Padding="0,12"/>
+       <Button Content="在线编辑　连接正在运行的 FM27" Tag="&#xE968;" Click="OnlineClick" Padding="0,10" Margin="0,8,0,0" Foreground="#007768" BorderBrush="#C2E3DC" Background="#F1FBF8"/>
        <TextBlock x:Name="LocalTitle" Text="项目目录中的存档" FontWeight="SemiBold" Margin="0,20,0,6" Visibility="Collapsed"/>
        <StackPanel x:Name="LocalFiles"/>
       </StackPanel>
@@ -86,6 +90,11 @@
           </Grid>
          </DockPanel>
         </Border>
+        <DockPanel x:Name="PlayerFilters" Margin="0,0,0,10">
+         <Button Content="筛选" Tag="&#xE71C;" Click="PlayerFilterClick" Background="#F1FAF8" Foreground="#007762" BorderBrush="#BDE5DC" Padding="10,6" ToolTip="筛选球员位置、年龄、CA 和 PA"/>
+         <Button x:Name="RemovePlayerFilter" DockPanel.Dock="Right" Tag="&#xE711;" ToolTip="清除球员筛选" AutomationProperties.Name="清除球员筛选" Click="RemovePlayerFilterClick" Padding="5,3,0,3" BorderBrush="Transparent" Visibility="Collapsed"/>
+         <TextBlock x:Name="Criteria" Style="{StaticResource Caption}" Margin="8,0,0,0" TextWrapping="Wrap" TextTrimming="None"/>
+        </DockPanel>
         <Grid x:Name="StaffFilters" Visibility="Collapsed" Margin="0,0,0,11">
          <Grid.ColumnDefinitions><ColumnDefinition Width="44*"/><ColumnDefinition Width="8"/><ColumnDefinition Width="56*"/></Grid.ColumnDefinitions>
          <ComboBox x:Name="Department" SelectionChanged="DepartmentChanged" ToolTip="先选择职员团队" AutomationProperties.Name="团队"/>
@@ -96,27 +105,29 @@
          <TextBlock Style="{StaticResource Caption}" x:Name="Count"/>
         </DockPanel>
        </StackPanel>
-       <Border DockPanel.Dock="Top" Background="#F5F8FB" BorderBrush="#E7EDF3" BorderThickness="0,1" Padding="20,2,26,2" Margin="0,0,0,4">
+       <Border DockPanel.Dock="Top" Background="#F5F8FB" BorderBrush="#E7EDF3" BorderThickness="0,1" Padding="20,2,31,2" Margin="0,0,0,4">
         <DockPanel>
-         <Button DockPanel.Dock="Right" x:Name="SortPA" Style="{StaticResource Column}" Content="PA" Click="SortClick" ToolTip="按潜力排序"/>
-         <Button DockPanel.Dock="Right" x:Name="SortCA" Style="{StaticResource Column}" Content="CA" Click="SortClick" ToolTip="按当前能力排序"/>
+         <Button DockPanel.Dock="Right" x:Name="SortPA" Width="36" Style="{StaticResource Column}" Content="PA" Click="SortClick" ToolTip="按潜力排序"/>
+         <Button DockPanel.Dock="Right" x:Name="SortCA" Width="36" Style="{StaticResource Column}" Content="CA" Click="SortClick" ToolTip="按当前能力排序"/>
+         <Button DockPanel.Dock="Right" x:Name="SortAge" Style="{StaticResource Column}" Content="Age" Click="SortClick" ToolTip="按游戏日期计算年龄，点击排序"/>
          <TextBlock x:Name="RosterTitle" Text="姓名 / 位置" Style="{StaticResource Caption}"/>
         </DockPanel>
        </Border>
-       <ListBox x:Name="Roster" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingStackPanel.VirtualizationMode="Recycling" SelectionChanged="SelectPerson">
+       <ListBox x:Name="Roster" FontSize="13" BorderThickness="0" ScrollViewer.VerticalScrollBarVisibility="Visible" ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingStackPanel.VirtualizationMode="Recycling" SelectionChanged="SelectPerson">
         <ListBox.ItemTemplate>
          <DataTemplate>
           <Grid>
-           <Grid.ColumnDefinitions><ColumnDefinition Width="44"/><ColumnDefinition/><ColumnDefinition Width="42"/><ColumnDefinition Width="42"/></Grid.ColumnDefinitions>
-           <Border Width="33" Height="33" CornerRadius="17" HorizontalAlignment="Left" Background="{Binding Tint}">
-            <TextBlock Text="{Binding ShortName}" Foreground="{Binding Accent}" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold"/>
+           <Grid.ColumnDefinitions><ColumnDefinition Width="40"/><ColumnDefinition/><ColumnDefinition Width="42"/><ColumnDefinition Width="36"/><ColumnDefinition Width="36"/></Grid.ColumnDefinitions>
+           <Border Width="31" Height="31" CornerRadius="16" HorizontalAlignment="Left" Background="{Binding Tint}">
+            <TextBlock Text="{Binding ShortName}" Foreground="{Binding Accent}" FontSize="11.5" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold"/>
            </Border>
            <StackPanel Grid.Column="1" Margin="0,0,5,0" VerticalAlignment="Center">
             <TextBlock Text="{Binding Name}" FontSize="13.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="#162E45" ToolTip="{Binding Item.Name}"/>
-            <TextBlock Text="{Binding Position}" Style="{StaticResource Caption}" Margin="0,3,0,0"/>
+            <TextBlock Text="{Binding Position}" Style="{StaticResource Caption}" FontSize="11.5" Margin="0,2,0,0" ToolTip="{Binding Position}"/>
            </StackPanel>
-           <TextBlock Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Center" FontFamily="Segoe UI" Text="{Binding CA}" Foreground="#007966" FontWeight="Bold"/>
-           <TextBlock Grid.Column="3" VerticalAlignment="Center" HorizontalAlignment="Center" FontFamily="Segoe UI" Text="{Binding PA}" Foreground="#6854AF" FontWeight="Bold"/>
+           <TextBlock Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Center" FontFamily="Segoe UI" Text="{Binding Age, TargetNullValue=—}" Foreground="#526A81" FontWeight="SemiBold"/>
+           <TextBlock Grid.Column="3" VerticalAlignment="Center" HorizontalAlignment="Center" FontFamily="Segoe UI" Text="{Binding CA}" Foreground="#007966" FontWeight="Bold"/>
+           <TextBlock Grid.Column="4" VerticalAlignment="Center" HorizontalAlignment="Center" FontFamily="Segoe UI" Text="{Binding PA}" Foreground="#6854AF" FontWeight="Bold"/>
           </Grid>
          </DataTemplate>
         </ListBox.ItemTemplate>
@@ -129,6 +140,7 @@
        <StackPanel Orientation="Horizontal">
         <Button x:Name="Undo" Content="撤销" Tag="&#xE7A7;" Click="UndoClick" ToolTip="Ctrl + Z"/>
         <Button x:Name="Redo" Content="重做" Tag="&#xE7A6;" Margin="7,0" Click="RedoClick" ToolTip="Ctrl + Y"/>
+        <Button x:Name="LiveRefresh" Visibility="Collapsed" Content="刷新人物" Tag="&#xE72C;" Click="RefreshLiveClick" ToolTip="立即读取当前人物。游戏日期变化时将自动刷新名单。"/>
         <Button x:Name="Reset" Content="还原当前人物" Tag="&#xE72C;" Click="ResetClick"/>
        </StackPanel>
       </DockPanel>
@@ -158,7 +170,10 @@
           <UniformGrid x:Name="Abilities" Columns="2" Margin="-5,8,-5,7"/>
           <DockPanel>
            <TextBlock x:Name="Growth" DockPanel.Dock="Right" Style="{StaticResource Caption}" FontSize="13" Margin="6,0,0,0"/>
-           <TextBlock Text="能力联动" FontSize="13" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+           <DockPanel x:Name="LiveBar" Visibility="Collapsed" VerticalAlignment="Center">
+            <TextBlock x:Name="LiveHint" Style="{StaticResource Caption}" TextWrapping="Wrap"/>
+           </DockPanel>
+           <TextBlock x:Name="ModeLabel" Text="能力联动" FontSize="13" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,10,0"/>
            <ComboBox x:Name="Mode" Width="246" Height="34" HorizontalAlignment="Left" AutomationProperties.Name="能力联动"
             ToolTip="根据原档中同位置或同岗位数据估算，修改位置或直接输入 CA / PA 不触发联动。"/>
           </DockPanel>
@@ -173,6 +188,7 @@
           <TextBlock x:Name="FieldHint" DockPanel.Dock="Top" Foreground="{StaticResource Muted}" Margin="20,9,10,0" FontSize="12" TextWrapping="Wrap" Visibility="Collapsed"/>
           <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto" Margin="9,5,5,0">
            <StackPanel>
+            <Grid x:Name="GroupBoard" SizeChanged="ReflowGroups" Margin="2,4,2,8" Visibility="Collapsed"/>
             <UniformGrid x:Name="Values" Columns="3" VerticalAlignment="Top"/>
             <Border x:Name="Employment" Margin="4,12,4,6" Padding="0,14,0,0" BorderBrush="#E6ECF2" BorderThickness="0,1,0,0" Visibility="Collapsed">
              <DockPanel>
@@ -192,7 +208,9 @@
    </Grid>
   </DockPanel>
   <Border x:Name="Busy" Background="#EFF1F4F8" Visibility="Collapsed">
-   <StackPanel Width="310" VerticalAlignment="Center"><TextBlock x:Name="Progress" FontWeight="Bold" FontSize="16" HorizontalAlignment="Center"/><ProgressBar Height="5" Margin="0,16" IsIndeterminate="True" Foreground="#008476"/></StackPanel>
+   <StackPanel Width="360" VerticalAlignment="Center"><TextBlock x:Name="Progress" FontWeight="Bold" FontSize="16" HorizontalAlignment="Center"/><ProgressBar Height="5" Margin="0,16" IsIndeterminate="True" Foreground="#008476"/>
+    <Button x:Name="CancelConnect" Content="取消连接" Click="CancelConnectClick" HorizontalAlignment="Center" Visibility="Collapsed"/>
+   </StackPanel>
   </Border>
  </Grid>
 </Window>

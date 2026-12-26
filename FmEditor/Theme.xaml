@@ -77,6 +77,7 @@
  <!-- Menu entries keep a compact selection box and reserve descriptions for the popup. -->
  <Style TargetType="ScrollBar">
   <Style.Triggers>
+   <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0"/></Trigger>
    <Trigger Property="Orientation" Value="Vertical">
     <Setter Property="Width" Value="14"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">

@@ -23,6 +23,7 @@ static class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        if (args.FirstOrDefault() == "--live") { LiveFixture.Run(); LiveView.Run(args.ElementAtOrDefault(1)); return; }
         string file = Path.GetFullPath(args[0]);
         byte[] hash = SHA256.HashData(File.ReadAllBytes(file));
         var c = new Career(file);
@@ -173,6 +174,12 @@ static class Program
             Reject<InvalidOperationException>(() => c.SaveAs(copy), "reject expired contract");
             c.Set(bogle, expiry, new DateOnly(2032, 2, 29).DayNumber);
             c.Set(bogle, Attr(bogle, "周薪（英镑）"), 123456);
+            c.Set(bogle, Attr(bogle, "出生日期"), new DateOnly(1996, 2, 29).DayNumber);
+            var fullName = Career.Fields(bogle).OfType<FullNameField>().Single();
+            c.Set(bogle, fullName, fullName.Register("人物全名 Test 01"));
+            var coachName = Career.Fields(me).OfType<FullNameField>().Single();
+            c.Set(me, coachName, coachName.Register("主教练 Test"));
+            Check(c.Age(bogle) == 30, "profile age updated");
             c.Set(bogle, Attr(bogle, "身高（厘米）"), 180);
             c.Set(bogle, Attr(bogle, "参考金额（英镑）"), 43999999);
             c.Set(bogle, Attr(bogle, "世界声誉"), 8200);
@@ -193,9 +200,11 @@ static class Program
                 var target = Career.Fields(q).ToDictionary(f => f.Index);
                 foreach (var f in Career.Fields(p))
                 {
-                    if (!target.TryGetValue(f.Index, out var dest) || c.Value(p, f) != next.Value(q, dest)) throw new Exception(p.Name + " " + f.Name);
+                    if (!target.TryGetValue(f.Index, out var dest) || f.Format(c.Value(p, f)) != dest.Format(next.Value(q, dest))) throw new Exception(p.Name + " " + f.Name);
                 }
             }
+            Check(all[bogle.Id].FullName == "人物全名 Test 01" && all[me.Id].FullName == "主教练 Test" &&
+                all[bogle.Id].Birthday == new DateOnly(1996, 2, 29), "profile full names and birthday saved");
             Check(all[assistant.Id].Position == assistant.Position && next.Value(all[assistant.Id], Attr(all[assistant.Id], "主教练")) == 20, "preferred role does not change contract");
             Check(next.ContractDate(all[bogle.Id], true) == new DateOnly(2032, 2, 29), "all fields after language insertions and contract updates");
         }
@@ -245,21 +254,54 @@ static class Program
         Render("home");
         Invoke("Attach", c, null);
         if (examples) ((TextBlock)win.FindName("FileInfo")).Text = "利兹联    /    示例生涯.fm";
-        Render("player"); MenuPreview("Mode");
+        Render("player", 1600, 996);
+        Check(((ScrollViewer)win.FindName("Scroll")).ScrollableHeight == 0, "all 51 visible on a large display");
+        MenuPreview("Mode");
         var list = (ListBox)win.FindName("Roster");
         Check(list.Items.Count == 24, "UI roster");
         void Page(string group) => ((Panel)win.FindName("Tabs")).Children.Cast<Button>().Single(x => (string)x.Content == group).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         var search = (TextBox)win.FindName("Search");
-        search.Text = "Jayden Bogle"; Page("合同"); Render("contract");
+        var filter = new PlayerFilter(Career.PlayerPositions.Where(f => f.Name is "后腰" or "中后卫" or "右后卫").ToArray(),
+            15, new(18, 29), new(120, null), new(130, 200));
+        Invoke("ApplyPlayerFilter", filter);
+        int filtered = list.Items.Count;
+        Check(filtered > 0 && filtered < 24, "UI offline multi-position and numeric ranges");
+        Render("filtered", 980, 650);
+        var dialog = new PlayerFilterDialog(filter, f => c.People.Count(p => p.Role == Role.Player && p.Team == me.Team && f.Matches(c, p)));
+        var panel = (FrameworkElement)dialog.Content;
+        panel.Measure(new Size(512, double.PositiveInfinity));
+        panel.Arrange(new Rect(0, 0, 512, panel.DesiredSize.Height)); panel.UpdateLayout();
+        panel.SetValue(Panel.BackgroundProperty, dialog.Background);
+        panel.UpdateLayout();
+        Capture("filter", panel);
+        var minAge = (TextBox)dialog.FindName("MinAge");
+        minAge.Text = "33";
+        Check(!((Button)dialog.FindName("Apply")).IsEnabled, "invalid range blocked");
+        minAge.Clear();
+        Check(((Button)dialog.FindName("Apply")).IsEnabled && dialog.Result.Age.Min == null, "one-sided age filter");
+        dialog.Close();
+        search.Text = "Jayden Bogle";
+        Check(list.Items.Count == 1, "combine advanced filter with search");
+        Invoke("RemovePlayerFilterClick", null, new RoutedEventArgs());
+        Check(list.Items.Count == 1 && search.Text == "Jayden Bogle", "remove advanced filter keeps query");
+        Page("合同"); Render("contract");
         var inputsDetail = (Dictionary<Field, TextBox>)typeof(MainWindow).GetField("boxes", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(win)!;
+        var salary = inputsDetail.Single(x => x.Key.Index == 122);
+        Check(salary.Value.Text == win.Money.Compact(salary.Key, 55000) && salary.Value.ToolTip.ToString()!.Contains(win.Money.Detail(55000)), "offline converted weekly wage and raw value");
         var endBox = inputsDetail.Single(x => x.Key.Name == "合同到期").Value;
         endBox.Text = "2032-06-30"; Invoke("Commit", endBox);
         Check(((TextBlock)win.FindName("Contract")).Text.Contains("2032-06-30"), "UI contract header");
         Invoke("History", false); Page("语言"); Render("language");
-        search.Clear(); Page("技术");
+        search.Clear(); Page("综合属性");
+        var age = (Button)win.FindName("SortAge");
         var ca = (Button)win.FindName("SortCA");
         var pa = (Button)win.FindName("SortPA");
         int[] Column(string label) => list.Items.Cast<object>().Select(r => (int)r.GetType().GetProperty(label)!.GetValue(r)!).ToArray();
+        Invoke("SortClick", age, new RoutedEventArgs());
+        Check(Column("Age").SequenceEqual(Column("Age").Order()), "UI age ascending");
+        Render("age", 980, 650);
+        Invoke("SortClick", age, new RoutedEventArgs());
+        Check(Column("Age").SequenceEqual(Column("Age").OrderDescending()), "UI age descending");
         Invoke("SortClick", pa, new RoutedEventArgs());
         Check(Column("PA").SequenceEqual(Column("PA").OrderDescending()), "UI PA descending");
         Invoke("SortClick", pa, new RoutedEventArgs());
@@ -268,9 +310,14 @@ static class Program
         Check(Column("CA").SequenceEqual(Column("CA").OrderDescending()), "UI CA descending");
         ((TextBox)win.FindName("Search")).Text = "Ampadu";
         Check(list.Items.Count == 1, "UI filter");
-        typeof(MainWindow).GetField("section", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(win, "位置");
-        Invoke("Draw"); Render("positions");
+        Render("positions", 980, 650);
         var activeInputs = (Dictionary<Field, TextBox>)typeof(MainWindow).GetField("boxes", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(win)!;
+        Check(activeInputs.Count == 53 && ((Grid)win.FindName("GroupBoard")).ColumnDefinitions.Count == 2, "compact core groups reflow");
+        Render("wide", 1520, 950);
+        Check(((Grid)win.FindName("GroupBoard")).ColumnDefinitions.Count == 4, "wide core groups");
+        Page("门将与其他");
+        Check(activeInputs.Count == 20, "keeper and hidden ratings");
+        Page("综合属性");
         var newPos = activeInputs.Single(x => x.Key.Name == "前锋").Value;
         newPos.Text = "20"; Invoke("Commit", newPos);
         Check(c.Changes.Count == 1 && ((TextBlock)win.FindName("Subtitle")).Text.Contains("前锋"), "position edits independent of CA");
@@ -350,11 +397,11 @@ static class Program
         Check(list.Items.Count >= 44, "UI club name search");
         Invoke("Switch", Role.Manager, null);
         var inputs = (Dictionary<Field, TextBox>)typeof(MainWindow).GetField("boxes", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(win)!;
-        Page("管理");
+        Page("职员能力");
         Check(inputs.ContainsKey(Attr(me, "适应性")), "manager adaptability in management");
         Page("语言");
         Check(inputs[Attr(me, "英语")].Text == "10", "manager languages");
-        Page("执教");
+        Page("职员能力");
         var box = inputs[Attr(me, "战术")];
         box.Text = "20";
         Invoke("Commit", box);
@@ -365,6 +412,18 @@ static class Program
         Invoke("History", true);
         Check(c.Changes.Count == 2 && c.Value(me, Attr(me, "战术")) == 20, "UI redo");
         c.Reset();
+        using (var live = LiveFixture.Sample())
+        {
+            Invoke("Attach", live, null);
+            Check(list.Items.Count == 2 && inputs.Values.All(t => t.IsReadOnly), "offline to online, no pending offline edits");
+            Invoke("Disconnect", "断开");
+            Invoke("Attach", c, me);
+            Check(list.Items.Count == 1 && !inputs[Attr(me, "战术")].IsReadOnly &&
+                ((Button)win.FindName("OpenButton")).Visibility == Visibility.Visible &&
+                (string)((Button)win.FindName("Save")).Content == "另存新档", "offline editing restored after live disconnect");
+            Invoke("History", false);
+            Check(c.Changes.Count == 0 && !((Button)win.FindName("Undo")).IsEnabled, "separate session undo history");
+        }
         win.Close();
         app.Shutdown();
     }

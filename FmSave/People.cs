@@ -6,8 +6,8 @@ public enum Role { Player, Staff, Manager }
 
 public sealed class Person
 {
-    public required string Name { get; init; }
-    public required string FullName { get; init; }
+    public string Name { get; internal set; } = "";
+    public string FullName { get; internal set; } = "";
     public required uint Id { get; init; }
     public required Role Role { get; init; }
     public required string Position { get; init; }
@@ -16,7 +16,7 @@ public sealed class Person
     public int JobCode { get; init; }
     public string Department => StaffDirectory.Group(JobCode);
     public bool Pending { get; init; }
-    public DateOnly? Birthday { get; init; }
+    public DateOnly? Birthday { get; internal set; }
     public DateOnly? Joined { get; init; }
     public DateOnly? ContractEnd { get; init; }
     internal int Ability, Attributes, LanguageCount = -1;

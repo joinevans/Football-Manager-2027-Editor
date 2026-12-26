@@ -1,15 +1,23 @@
 # Football Manager 2027 Editor
 
-简体中文离线存档编辑器，支持球员、职员与玩家主教练的属性编辑、位置熟练度修改、CA / PA 联动和另存回读。项目由社区独立开发。
+**v1.2.1 正式版**　[实机验证指南](docs/LIVE-TEST.md) · [设计与验收方案](docs/LIVE-EDITOR.md)
 
-[下载最新版](https://github.com/joinevans/Football-Manager-2027-Editor/releases/latest) · [版本更新说明](CHANGELOG.md) · [安装与构建](docs/INSTALL.md) · [操作手册](docs/USAGE.md) · [界面图解](docs/INTERFACE.md)
+在线和离线均支持[按多个位置、年龄、CA 和 PA 筛选球员](docs/USAGE.md#球员筛选与货币设置)。周薪和参考金额可跟随本机游戏货币偏好或手动切换。
+
+「综合属性」并排显示位置熟练度、技术、精神、身体共 51 项。职员可在「职员能力」对照执教、管理、评估、分析与医疗。大窗口显示四栏，窄窗口自动换行。见[界面与字段范围](docs/LIVE-TEST.md#人物页面)。
+
+在线模式按人物读取个性、身高、声誉、参考金额、岗位偏好、合同到期、周薪和已记录的语言。连接指定的 Steam 或 Game Pass FM 27.2.1 构建后，暂停游戏即可点击数值直接编辑。正常跨天自动同步。可从「档案」改姓名、出生日期和合同。**转会和在线新增语言为实验功能，尚未通过游戏实测，可能导致游戏崩溃或存档异常，请先备份并只用单人副本。**在线操作由游戏负责保存，以下离线版的另存和自动联动规则仅适用于打开的存档文件。
+
+**离线编辑**　简体中文离线存档编辑器，支持球员、职员与玩家主教练的属性编辑、位置熟练度修改、CA / PA 联动和另存回读。项目由社区独立开发。
+
+[已发布安装包](https://github.com/joinevans/Football-Manager-2027-Editor/releases/latest) · [版本更新说明](CHANGELOG.md) · [安装与构建](docs/INSTALL.md) · [操作手册](docs/USAGE.md) · [界面图解](docs/INTERFACE.md)
 
 **运行环境**　Windows x64，下载页面 [.NET 11 Desktop Runtime x64](https://dotnet.microsoft.com/zh-cn/download/dotnet/11.0)。从源代码构建请安装 .NET 11 SDK x64。
 也可直接下载[微软 .NET 11.0.1 桌面运行时安装包（Windows x64）](https://builds.dotnet.microsoft.com/dotnet/WindowsDesktop/11.0.1/windowsdesktop-runtime-11.0.1-win-x64.exe)。
 
 **v1.1.0** 增加合同、周薪、语言、职员岗位偏好和个性编辑。[查看新版界面](docs/INTERFACE.md#合同岗位偏好与语言)。
 
-![职员岗位筛选与能力编辑](docs/images/analyst.png)
+![球员综合属性](docs/images/preview-core.png)
 
 面向 Windows x64 的 C# / .NET 11 WPF 桌面应用。已用阿森纳五联赛和利兹联单联赛生涯的 FM 27.2.1+2536568 存档及其战术调整版测试。本版本只接受 27.2.1 系列及对应的 FMF 结构。
 
@@ -72,6 +80,6 @@ dotnet run --project FmEditor -c Release
 dotnet publish FmEditor -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=None -o release
 ```
 
-FmSave 存放读写模块，FmEditor 为 WPF 界面。Verify 使用本地利兹联样本断言指定人物、字段和人数。测试存档不随项目分发。详细参数见[构建及验证说明](docs/INSTALL.md#回归验证)。
+FmSave 存放离线读写和共用人物模型，FmLive 负责本地游戏连接，FmEditor 为 WPF 界面。Verify 使用本地利兹联样本断言指定人物、字段和人数。测试存档不随项目分发。详细参数见[构建及验证说明](docs/INSTALL.md#回归验证)。
 
 职员岗位代码参考 [FM27 职员与合同研究](https://github.com/barak14/fm-editor/blob/main/docs/fm27/memory-layout.md)，并以利兹联样本比对。格式研究参考 [fm-open-scout](https://github.com/YanivGabay/fm-open-scout/blob/main/FORMAT.md) 的球员记录说明及 [FM-24-Match-Harness](https://github.com/PhilipArmstead/FM-24-Match-Harness/blob/main/docs/FIXTURE.md) 的职员属性顺序。压缩使用 [ZstdSharp.Port](https://www.nuget.org/packages/ZstdSharp.Port/0.9.1)。

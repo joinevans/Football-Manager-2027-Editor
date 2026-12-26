@@ -1,0 +1,176 @@
+using FmLive;
+using FmSave;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+
+namespace FmEditor;
+
+public partial class LiveDialog : Window
+{
+    Field? field;
+    public LiveDialog(Window owner, string title, string info, string warning, string button)
+    {
+        InitializeComponent();
+        Owner = owner;
+        Title = "FM27   " + title;
+        Heading.Text = title;
+        Info.Text = info;
+        Warning.Text = warning;
+        Confirm.Content = button;
+    }
+
+    public static GameInstance? Choose(Window owner, IReadOnlyList<GameInstance> games)
+    {
+        var dialog = new LiveDialog(owner, "连接正在运行的游戏",
+            "请先备份并载入单人生涯，暂停日期推进。双击下方游戏进程即可连接。",
+            "当前仅适配 FM27 27.2.1 的 Steam 27314995 和 Game Pass 0.9.2701.0。连接后请先核对日期、球队和主教练。", "连接游戏");
+        dialog.Confirm.IsEnabled = false;
+        dialog.Instances.Visibility = Visibility.Visible;
+        dialog.Instances.ItemsSource = games;
+        if (games.Count == 1) dialog.Instances.SelectedIndex = 0;
+        return dialog.ShowDialog() == true ? dialog.Instances.SelectedItem as GameInstance : null;
+    }
+
+    public static int? Edit(MainWindow owner, IPersonSource session, Person person, Field field)
+    {
+        bool live = session is LiveSession;
+        var dialog = new LiveDialog(owner, $"修改{MainWindow.FieldLabel(field)}",
+            $"{person.Name}    UID {person.Id}\n{person.TeamName}    CA {session.Current(person)}    PA {session.Potential(person)}",
+            $"输入要求为 {field.Range}。" + (live ? "请确认人物和当前数值与暂停的游戏一致。" : "另存新档后生效。"),
+            live ? "应用到游戏" : "确认修改");
+        if (field.Kind == Storage.Money)
+        {
+            int original = session.Value(person, field);
+            var money = owner.Money;
+            dialog.PrepareMoney(money, field, original, live);
+            dialog.Loaded += (_, _) => { dialog.NewValue.Focus(); dialog.NewValue.SelectAll(); };
+            return dialog.ShowDialog() == true && money.Parse(field, dialog.NewValue.Text, out int raw) && raw != original ? raw : null;
+        }
+        dialog.field = field;
+        dialog.EditArea.Visibility = Visibility.Visible;
+        dialog.FieldSummary.Text = $"{MainWindow.FieldLabel(field)}    {field.Format(session.Value(person, field))}    →";
+        dialog.NewValue.MaxLength = field.Kind == Storage.Date ? 10 : Math.Max(3, field.Max.ToString().Length);
+        if (dialog.NewValue.MaxLength > 4) dialog.NewValue.Width = 148;
+        dialog.NewValue.Text = field.Format(session.Value(person, field));
+        dialog.Loaded += (_, _) => { dialog.NewValue.Focus(); dialog.NewValue.SelectAll(); };
+        return dialog.ShowDialog() == true && field.TryParse(dialog.NewValue.Text, out int v) ? v : null;
+    }
+
+    internal void PrepareMoney(GameCurrency money, Field field, int original, bool live)
+    {
+        EditArea.Visibility = Visibility.Visible;
+        FieldSummary.Text = $"{MainWindow.FieldLabel(field)}（{money.Name}）\n{money.Detail(original)}";
+        NewValue.Width = 190;
+        NewValue.FontSize = 17;
+        NewValue.MaxLength = 18;
+        NewValue.TextChanged += (_, _) =>
+        {
+            bool valid = money.Parse(field, NewValue.Text, out int pounds);
+            Confirm.IsEnabled = valid && original != pounds;
+            Warning.Text = $"请输入{money.Name}整数，范围 {money.Exact(field.Min)} 至 {money.Exact(field.Max)}，不带单位或分隔符。" +
+                (valid ? $"\n{(live ? "游戏将写入" : "另存时写入")} £{pounds:N0}，折合 {money.Exact(pounds)}。" : "");
+        };
+        NewValue.Text = money.Amount(original).ToString();
+    }
+
+    public record Option(int Key, string Text);
+    public static LiveDialog PickerFor(Window owner, string title, string info, string hint, string action,
+        Func<string, IEnumerable<Option>> search)
+    {
+        var d = new LiveDialog(owner, title, info, hint, action);
+        d.Picker.Visibility = Visibility.Visible;
+        d.Confirm.IsEnabled = false;
+        d.Query.TextChanged += (_, _) => d.Options.ItemsSource = search(d.Query.Text.Trim()).ToArray();
+        d.Options.SelectionChanged += (_, _) => d.Confirm.IsEnabled = d.Options.SelectedItem != null;
+        d.Options.ItemsSource = search("").ToArray();
+        d.Loaded += (_, _) => d.Query.Focus();
+        return d;
+    }
+
+    public Option? Pick() => ShowDialog() == true ? Options.SelectedItem as Option : null;
+
+    public static int? ConfirmAddition(Window owner, Person p, LiveOption option, bool transfer)
+    {
+        string action = transfer ? "确认转会" : "确认添加语言";
+        string target = transfer ? $"{p.TeamName}  →  {option.Name}（UID {option.Id}）" : option.Name;
+        string note = transfer
+            ? "沿用原合同薪资和到期日，任职日期更新为今天。不会处理转会费、注册、阵容或战术。"
+                + (p.Role == Role.Player ? "请先移出比赛阵容，转会后重新分配号码。" :
+                    p.Role == Role.Manager ? "玩家执教控制权能否随合同转移尚未实测。" : "保留现有岗位。")
+            : "将新增一条独立的语言记录，熟练度范围 1–10。";
+        var d = new LiveDialog(owner, action + "（实验）", $"{p.Name}    UID {p.Id}\n{target}",
+            note + "此操作将直接写入游戏，成功后清空撤销和重做。尚未实机验证，可能导致游戏崩溃或存档异常。仅在已备份的暂停副本中继续。", action);
+        if (!transfer)
+        {
+            d.field = new Field("语言", option.Name, 200, 1, 1, 10);
+            d.EditArea.Visibility = Visibility.Visible;
+            d.FieldSummary.Text = "语言熟练度    1–10";
+            d.NewValue.Text = "10";
+            d.Loaded += (_, _) => { d.NewValue.Focus(); d.NewValue.SelectAll(); };
+        }
+        if (d.ShowDialog() != true) return null;
+        return transfer ? 1 : int.Parse(d.NewValue.Text);
+    }
+
+    public static (LiveNameField Part, int Value)? ChooseName(Window owner, LiveSession source, Person person, LiveNameField[] parts)
+    {
+        var d = new LiveDialog(owner, "修改姓名", "", "搜索本生涯已有的姓名。全名、常用名及姓、名可能分别显示。每次只修改所选项。", "应用到游戏");
+        d.Picker.Visibility = d.Parts.Visibility = Visibility.Visible;
+        d.Confirm.IsEnabled = false;
+        int revision = source.Revision;
+        d.Parts.ItemsSource = parts.Select(part => new MainWindow.Choice(part.Name + "    " + part.Format(source.Value(person, part)),
+            "M3,18 L4,14 16,2 20,6 8,18 Z", "#007D69", "#DBF6EE")).ToArray();
+        void Rebuild()
+        {
+            if (d.Parts.SelectedIndex < 0) return;
+            var part = parts[d.Parts.SelectedIndex];
+            if (!source.CanEdit || revision != source.Revision) { d.Confirm.IsEnabled = false; return; }
+            int current = source.Value(person, part);
+            d.Info.Text = $"{person.Name}    UID {person.Id}    ·    当前{part.Name}  {part.Format(current)}";
+            d.Options.ItemsSource = part.Find(d.Query.Text.Trim()).Where(i => i != current)
+                .Select(i => new Option(i, part.Format(i))).ToArray();
+        }
+        d.Parts.SelectionChanged += (_, _) => { d.Query.Clear(); Rebuild(); };
+        d.Query.TextChanged += (_, _) => Rebuild();
+        d.Options.SelectionChanged += (_, _) => d.Confirm.IsEnabled = d.Options.SelectedItem != null;
+        d.Parts.SelectedIndex = 0;
+        d.Loaded += (_, _) => d.Query.Focus();
+        return d.ShowDialog() == true && d.Parts.SelectedIndex >= 0 && d.Options.SelectedItem is Option choice
+            ? (parts[d.Parts.SelectedIndex], choice.Key) : null;
+    }
+
+    public static int? FullName(Window owner, Person person, FullNameField name)
+    {
+        var d = new LiveDialog(owner, "修改档案全名", person.Name, "仅修改档案全名，列表姓名、常用名和存档摘要保持不变。", "确认修改");
+        d.Picker.Visibility = Visibility.Visible;
+        d.Options.Visibility = Visibility.Collapsed;
+        d.Query.Text = string.IsNullOrEmpty(person.FullName) ? person.Name : person.FullName;
+        d.Query.MaxLength = 320;
+        d.Loaded += (_, _) => { d.Query.Focus(); d.Query.SelectAll(); };
+        return d.ShowDialog() == true ? name.Register(d.Query.Text) : null;
+    }
+
+    void ConnectInstance(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ChangedButton != MouseButton.Left || sender is not ListBoxItem { Content: GameInstance game }) return;
+        e.Handled = true;
+        Instances.SelectedItem = game;
+        DialogResult = true;
+    }
+
+    void Selection(object sender, RoutedEventArgs e) =>
+        Confirm.IsEnabled = Instances.SelectedItem != null;
+
+    void Accept(object sender, RoutedEventArgs e)
+    {
+        if (field != null && !field.TryParse(NewValue.Text, out _))
+        {
+            Warning.Text = $"输入要求为 {field.Range}。";
+            NewValue.Focus();
+            NewValue.SelectAll();
+            return;
+        }
+        DialogResult = true;
+    }
+}

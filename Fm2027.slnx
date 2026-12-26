@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="FmEditor/FmEditor.csproj" />
+  <Project Path="FmLive/FmLive.csproj" />
   <Project Path="FmSave/FmSave.csproj" />
   <Project Path="Verify/Verify.csproj" />
 </Solution>

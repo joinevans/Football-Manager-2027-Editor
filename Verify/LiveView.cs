@@ -1,0 +1,278 @@
+using FmEditor;
+using FmLive;
+using System.Windows.Input;
+using FmSave;
+using System.IO;
+using System.Reflection;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+
+internal static class LiveView
+{
+    // Exercise the same XAML and commands with an owned fixture, without launching FM.
+    public static void Run(string? output)
+    {
+        var app = new Application();
+        using var session = LiveFixture.Sample(out var fixture);
+        var w = new MainWindow();
+        const BindingFlags flag = BindingFlags.Instance | BindingFlags.NonPublic;
+        object? Call(string name, params object?[] args) => typeof(MainWindow).GetMethod(name, flag)!.Invoke(w, args);
+        var fields = (Dictionary<Field, TextBox>)typeof(MainWindow).GetField("boxes", flag)!.GetValue(w)!;
+        var list = (ListBox)w.FindName("Roster");
+        var find = (TextBox)w.FindName("Search");
+        Button Button(string id) => (Button)w.FindName(id);
+        static void Check(bool ok, string label)
+        {
+            if (!ok) throw new Exception(label);
+            Console.WriteLine("PASS  live UI " + label);
+        }
+        void View(string name, int width = 1230, int height = 800)
+        {
+            var root = (FrameworkElement)w.Content;
+            root.Measure(new Size(width, height));
+            root.Arrange(new Rect(0, 0, width, height));
+            root.UpdateLayout();
+            if (output == null) return;
+            Directory.CreateDirectory(output);
+            var bmp = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+            bmp.Render(root);
+            var png = new PngBitmapEncoder();
+            png.Frames.Add(BitmapFrame.Create(bmp));
+            using var file = File.Create(Path.Combine(output, name + ".png"));
+            png.Save(file);
+        }
+        void Page(string name)
+        {
+            var tab = ((Panel)w.FindName("Tabs")).Children.OfType<Button>().Single(b => b.Content?.ToString() == name);
+            tab.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        }
+        void Poll()
+        {
+            // Run via WPF's dispatcher, just like the production timer, and pump asynchronous continuations.
+            var frame = new System.Windows.Threading.DispatcherFrame();
+            Task? task = null;
+            w.Dispatcher.BeginInvoke(async () =>
+            {
+                task = (Task)Call("PollGameAsync")!;
+                try { await task; }
+                finally { frame.Continue = false; }
+            });
+            System.Windows.Threading.Dispatcher.PushFrame(frame);
+            task!.GetAwaiter().GetResult();
+        }
+        Call("Attach", session, null);
+        View("read");
+        Check(list.Items.Count == 2 && fields.Single(x => x.Key.Name == "射门").Value.IsTabStop && w.FindName("TrialButton") == null, "direct editing on connect");
+        Check(Button("OpenButton").Visibility == Visibility.Collapsed && (string)Button("Save").Content == "保存说明" && !w.AllowDrop, "offline actions hidden");
+        Check(fields.Count == 53, "all core attributes on one page");
+        int? RowAge() => (int?)list.SelectedItem!.GetType().GetProperty("Age")!.GetValue(list.SelectedItem);
+        Check(RowAge() == 25, "player age calculated on game date");
+        var mid = Career.PlayerPositions.Single(x => x.Name == "后腰");
+        var wing = Career.PlayerPositions.Single(x => x.Name == "右边锋");
+        var criteria = new PlayerFilter([wing, mid], 20, new(25, 25), new(146, 146), new(148, 148));
+        Call("ApplyPlayerFilter", criteria);
+        Check(list.Items.Count == 2, "multi-position OR and inclusive exact age, CA, PA");
+        Call("ApplyPlayerFilter", criteria with { Positions = [wing] });
+        Check(list.Items.Count == 0, "non-matching proficiency excluded");
+        Call("ApplyPlayerFilter", criteria with { Age = new(null, 24) });
+        Check(list.Items.Count == 0, "age cap");
+        Call("ApplyPlayerFilter", criteria with { CA = new(147, null) });
+        Check(list.Items.Count == 0, "CA floor");
+        Call("ApplyPlayerFilter", criteria with { PA = new(null, 147) });
+        Check(list.Items.Count == 0, "PA cap");
+        Call("ApplyPlayerFilter", criteria);
+        Page("合同");
+        Check(fields.Single(x => x.Key.Index == 121).Value.Text == "2030-06-30" &&
+            fields.Single(x => x.Key.Index == 122).Value.Text == w.Money.Compact(fields.Keys.Single(k => k.Index == 122), 64000), "player contract date and wage");
+        var wage = fields.Keys.Single(k => k.Index == 122);
+        Check(GameCurrency.Euro.Compact(wage, 56250) == "€6.5万/周" && GameCurrency.Euro.Compact(wage, 55000) == "€6.4万/周",
+            "FM weekly display for manager and Bogle");
+        var amount = new Field("资料", "参考金额（英镑）", 104, 1, 1, 299999999, Storage.Money);
+        foreach (var money in GameCurrency.All)
+        {
+            Check(new[] { 0, 1, 55000, 56250, wage.Max }.All(n => money.Parse(wage, money.Amount(n).ToString(), out var raw) && raw == n)
+                && money.Parse(amount, money.Amount(amount.Max).ToString(), out var large) && large == amount.Max &&
+                !money.Parse(wage, (money.Amount(wage.Max)+1).ToString(), out _) && !money.Parse(wage, "6.5万", out _),
+                "exact amount roundtrip and bounds " + money.Code);
+        }
+        var xml = Path.GetTempFileName();
+        try
+        {
+            foreach (var currency in GameCurrency.All.Where(x => x.Preference != null))
+            {
+                File.WriteAllText(xml, $"<record><integer value='{currency.Preference}' id='value'/></record>");
+                Check(GameCurrency.Detect(xml) == currency, "FM currency preference " + currency.Code);
+            }
+            File.WriteAllText(xml, "<record><integer id='value' value='999'/></record>");
+            Check(GameCurrency.Detect(xml) == null, "unsupported currency");
+            File.WriteAllText(xml, "<record>");
+            Check(GameCurrency.Detect(xml) == null, "invalid currency preferences");
+        }
+        finally { File.Delete(xml); }
+        var who = session.People.Single(p => p.Id == 10001);
+        session.Refresh(who);
+        session.Apply(who, wage, 56250);
+        Check(session.Value(who, wage) == 56250 && (w.Money.Code == "GBP" || session.History.Last().Contains(w.Money.Exact(56250))), "converted wage in online log");
+        session.Undo();
+        Check(session.Value(who, wage) == 64000, "exact salary undo");
+        Page("综合属性");
+        find.Text = "10001";
+        Check(list.Items.Count == 1, "search");
+        Call("Switch", Role.Staff, null);
+        Check(list.Items.Count == 3 && RowAge() == 45, "staff including coach and age");
+        ((ComboBox)w.FindName("Department")).SelectedValue = StaffDirectory.Medical;
+        Check(list.Items.Count == 1 && fields.Keys.Any(f => f.Name == "理疗"), "medical filter");
+        Call("Switch", Role.Manager, null);
+        var f = fields.Keys.Single(x => x.Name == "战术");
+        Check(fields[f].IsTabStop && fields[f].Text == "14", "tactical editing available");
+        session.Apply(session.Manager!, f, 20);
+        Call("Draw");
+        View("manager");
+        Check(fields[f].Text == "20" && Button("Undo").IsEnabled && Button("Changes").IsEnabled, "verified history");
+        session.Undo();
+        Call("Draw");
+        Check(fields[f].Text == "14" && Button("Redo").IsEnabled, "exact undo");
+        var adaptability = fields.Keys.Single(x => x.Name == "适应性");
+        Check(fields[adaptability].Text == "12", "adaptability under management");
+        session.Apply(session.Manager!, adaptability, 18);
+        Page("个性");
+        Check(fields[adaptability].Text == "18", "traits mirror management");
+        session.Undo();
+        Page("职员能力");
+        Check(fields[adaptability].Text == "12", "management mirrors traits undo");
+        Page("合同");
+        View("contract", 1380, 855);
+        Check(fields.Single(x => x.Key.Index == 123).Value.IsTabStop && fields.Single(x => x.Key.Index == 121).Value.IsTabStop,
+            "signed and expiry editable");
+        Page("档案");
+        View("profile", 1380, 855);
+        var cards = ((Panel)w.FindName("Bio")).Children.OfType<Button>()
+            .Select(System.Windows.Automation.AutomationProperties.GetName).ToArray();
+        Check(new[] { "出生日期", "全名", "所属球队", "签约日期", "合同到期", "周薪" }.All(cards.Contains),
+            "manager editable profile cards");
+        Page("语言");
+        Check(fields.Single(x => x.Key.Name == "英语").Value.Text == "7", "language level");
+        Check(((Panel)w.FindName("Values")).Children.OfType<Button>().Any(b => b.IsEnabled), "add language button");
+        var language = session.Options(session.Manager!, false, default).Single();
+        session.AddLanguage(session.Manager!, language, 9);
+        Call("Draw");
+        View("add-language", 1320, 810);
+        Check(fields.Single(x => x.Key.Name == "法语").Value.Text == "9", "added language field");
+        Page("岗位偏好");
+        Check(fields.Count == 17 && fields.Single(x => x.Key.Name == "定位球教练").Value.Text == "14", "runtime role order");
+        Call("RefreshLiveClick", null, new RoutedEventArgs());
+        Check(((TextBlock)w.FindName("Status")).Text.Contains("已刷新"), "explicit refresh feedback");
+        Call("Switch", Role.Staff, null);
+        View("staff", 980, 650);
+        ((ComboBox)w.FindName("Department")).SelectedValue = StaffDirectory.Medical;
+        ((ComboBox)w.FindName("Job")).SelectedValue = "理疗师";
+        find.Text = "刘";
+        Page("个性");
+        fixture.Advance(202);
+        Poll();
+        var workspace = (Grid)w.FindName("Workspace");
+        Check(workspace.Visibility == Visibility.Visible && !workspace.IsEnabled && session.NeedsRefresh,
+            "date change keeps current screen and blocks editing");
+        Poll();
+        Check(workspace.IsEnabled && session.CanEdit && ((TextBlock)w.FindName("FileInfo")).Text.Contains("2026-07-21"),
+            "date change restores editor and header");
+        Check(find.Text == "刘" && list.Items.Count == 1 && ((ComboBox)w.FindName("Job")).SelectedValue?.ToString() == "理疗师" &&
+            fields[adaptability].Text == "12" && ((TextBlock)w.FindName("TitleName")).Text == "刘理疗", "staff search, filter, page and person preserved");
+        Check(!Button("Redo").IsEnabled && !Button("Undo").IsEnabled && session.History.Count > 0, "old undo disabled, log retained");
+        Call("Switch", Role.Manager, null);
+        Page("职员能力");
+        fixture.Advance(203);
+        Poll(); Poll();
+        Check(fields[adaptability].Text == "16" && fields[adaptability].IsTabStop, "manager remains editable after day change");
+        var birthday = Career.Fields(session.Manager!).Single(f => f.Index == 105);
+        session.Apply(session.Manager!, birthday, new DateOnly(1987, 7, 23).DayNumber);
+        Call("Draw");
+        Check(RowAge() == 38, "list reflects birthday edit");
+        fixture.Advance(204);
+        Poll(); Poll();
+        Check(RowAge() == 39, "age increments on in-game birthday");
+        Call("Switch", Role.Player, null);
+        find.Text = "10001";
+        Page("合同");
+        Call("ApplyPlayerFilter", criteria with { CA = new(146, 150) });
+        fixture.Advance(205, 147);
+        Poll(); Poll();
+        Check(fields.Keys.Any(k => k.Index == 121) && fields.Single(x => x.Key.Index == -1).Value.Text == "147" &&
+            find.Text == "10001" && ((TextBlock)w.FindName("Criteria")).Text.Contains("146–150"), "day change preserves page and player filters");
+        View("day-change", 1400, 850);
+        find.Clear();
+        fixture.Transfer();
+        fixture.Advance(206);
+        Poll(); Poll();
+        Check(list.SelectedItem == null && workspace.IsEnabled, "no silent selection of another player");
+        fixture.EndGame();
+        Poll();
+        Check(Button("LastLog").Visibility == Visibility.Visible, "report available after disconnect");
+        Check(session.Invalidated && w.AllowDrop && !Button("Save").IsEnabled && list.Items.Count == 0, "disconnect");
+        new System.Windows.Interop.WindowInteropHelper(w).EnsureHandle();
+        var edit = new LiveDialog(w, "金额", "", "", "确认");
+        edit.PrepareMoney(GameCurrency.Euro, wage, 56250, true);
+        var entry = (TextBox)edit.FindName("NewValue");
+        var ok = (Button)edit.FindName("Confirm");
+        Check(!ok.IsEnabled && entry.Text == GameCurrency.Euro.Amount(56250).ToString(), "salary editor preserves existing amount");
+        entry.Text = "6.5万";
+        Check(!ok.IsEnabled, "salary editor rejects abbreviated input");
+        entry.Text = GameCurrency.Euro.Amount(55000).ToString();
+        Check(ok.IsEnabled && ((TextBlock)edit.FindName("Warning")).Text.Contains($"£{55000:N0}"), "salary editor previews exact GBP");
+        edit.Close();
+        var picker = LiveDialog.PickerFor(w, "选择目标球队", "输入名称或编号搜索", "确认", "下一步",
+            q => new[] { new LiveDialog.Option(524, "利兹联"), new LiveDialog.Option(602, "阿森纳") }.Where(x => x.Text.Contains(q)));
+        var search = (TextBox)picker.FindName("Query");
+        var results = (ListBox)picker.FindName("Options");
+        var next = (Button)picker.FindName("Confirm");
+        Check(!next.IsEnabled && results.Items.Count == 2, "transfer requires explicit destination");
+        search.Text = "阿森";
+        results.SelectedIndex = 0;
+        Check(next.IsEnabled && results.Items.Count == 1 && ((LiveDialog.Option)results.SelectedItem).Key == 602, "club search and selection");
+        search.Text = "不存在";
+        Check(results.Items.Count == 0 && !next.IsEnabled, "stale selection cleared");
+        picker.Close();
+
+        var firstGame = new GameInstance(100, DateTime.Today, "27.2.1");
+        var secondGame = new GameInstance(101, DateTime.Today.AddHours(1), "27.2.1");
+        static void DoubleClick(Control target, MouseButton button) =>
+            target.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, button)
+                { RoutedEvent = Control.PreviewMouseDoubleClickEvent });
+        GameInstance? ChooseGame(GameInstance[] games, Action<LiveDialog, ListBox> interact)
+        {
+            w.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () =>
+            {
+                var d = w.OwnedWindows.OfType<LiveDialog>().Single();
+                try
+                {
+                    d.UpdateLayout();
+                    interact(d, (ListBox)d.FindName("Instances"));
+                }
+                finally { if (d.IsVisible) d.Close(); }
+            });
+            return LiveDialog.Choose(w, games);
+        }
+        var selectedGame = ChooseGame([firstGame, secondGame], (d, instances) =>
+        {
+            instances.SelectedIndex = 0;
+            Check(d.IsVisible && ((Button)d.FindName("Confirm")).IsEnabled, "single selection waits for confirmation");
+            DoubleClick(instances, MouseButton.Left);
+            Check(d.IsVisible, "blank area double click ignored");
+            var second = (ListBoxItem)instances.ItemContainerGenerator.ContainerFromIndex(1);
+            DoubleClick(second, MouseButton.Right);
+            Check(d.IsVisible, "right double click ignored");
+            DoubleClick(second, MouseButton.Left);
+        });
+        Check(selectedGame == secondGame, "double click connects the clicked game instead of previous selection");
+        Check(ChooseGame([firstGame], (_, instances) =>
+            DoubleClick((ListBoxItem)instances.ItemContainerGenerator.ContainerFromIndex(0), MouseButton.Left)) == firstGame,
+            "double click connects preselected single game");
+        Check(ChooseGame([firstGame], (d, _) =>
+            ((Button)d.FindName("Confirm")).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent))) == firstGame,
+            "connect button still works");
+        w.Close();
+        app.Shutdown();
+    }
+}

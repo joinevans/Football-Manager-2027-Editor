@@ -1,4 +1,5 @@
 using FmSave;
+using FmLive;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -161,10 +162,10 @@ public partial class MainWindow
     }
     string Preferred(Person p) => p switch
     {
-        { Role: Role.Player } => "技术",
+        { Role: Role.Player } => "综合属性",
         { Department: Medical or Recruitment or Coaching } when role == Role.Staff => "岗位重点",
         { Department: Board } => "档案",
-        _ => "执教"
+        _ => "职员能力"
     };
     // Shortcuts reuse the existing editable fields. They do not change estimate weights.
     static IEnumerable<Field> KeyFields(Person person)
@@ -181,17 +182,19 @@ public partial class MainWindow
             _ when person.Department == Recruitment => "判断球员能力 判断球员潜力 判断职员能力 谈判 战术知识 数据分析",
             _ => "战术 战术知识 进攻 防守 技术 控球 体能 人员管理 激励"
         };
-        var map = Career.Fields(person).ToDictionary(f => f.Name);
-        return names.Split(' ').Select(name => map[name]);
+        var map = Career.Fields(person).Where(f => f.Index < 100).ToDictionary(f => f.Name);
+        return names.Split(' ').Select(name => name == "门将扑救" && map.ContainsKey("守门") ? "守门" : name).Where(map.ContainsKey).Select(name => map[name]);
     }
     void ClearSearch(object sender, RoutedEventArgs e) { Search.Clear(); Search.Focus(); }
     void ClearFilters(object sender, RoutedEventArgs e)
     {
         switching = true; Search.Clear(); section = "";
+        if (role == Role.Player) { playerFilter = PlayerFilter.Empty; UpdateFilterBar(); }
         if (role == Role.Staff) UpdateMenus(Mine.IsChecked == true ? Main : All, AnyJob);
         switching = false; Filter();
     }
-    string TeamName(Person p) => p.Team == home && home is >= 0 and < 65535 ? career!.Club :
+    bool HasHome => Live == null ? home is >= 0 and < 65535 : home >= 0;
+    string TeamName(Person p) => Live != null ? p.TeamName ?? "" : p.Team == home && home is >= 0 and < 65535 ? career!.Club :
         p.TeamName ?? (p.Team is >= 0 and < 65535 ? "球队 " + p.Team : "");
     void UpdateSubtitle(Person p)
     {
@@ -222,41 +225,103 @@ public partial class MainWindow
     }
     void Profile(Person p)
     {
-        void Fact(string label, string? value)
+        var fields = Career.Fields(p);
+        var source = career!;
+        void Fact(string label, string? value, Action? action = null, string? hint = null)
         {
-            var text = string.IsNullOrWhiteSpace(value) ? "—" : value;
+            string text = string.IsNullOrWhiteSpace(value) ? "—" : value;
             var part = new StackPanel();
-            part.Children.Add(new TextBlock { Text = label, Style = (Style)FindResource("Caption") });
-            part.Children.Add(new TextBlock { Text = text, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 5, 0, 0), TextWrapping = TextWrapping.Wrap });
-            Bio.Children.Add(new Border
+            var header = new DockPanel();
+            if (action != null)
             {
-                Padding = new Thickness(12, 11, 12, 11),
-                CornerRadius = new CornerRadius(8),
-                Margin = new Thickness(4),
-                Background = ColorOf("#F4F7FA"),
-                Child = part
-            });
+                var icon = new TextBlock { Style = (Style)FindResource("Icon"), Text = "\uE70F", FontSize = 13,
+                    Foreground = ColorOf("#00806B") };
+                DockPanel.SetDock(icon, Dock.Right);
+                header.Children.Add(icon);
+            }
+            header.Children.Add(new TextBlock { Text = label, Style = (Style)FindResource("Caption") });
+            part.Children.Add(header);
+            part.Children.Add(new TextBlock { Text = text, FontSize = 15, FontWeight = FontWeights.SemiBold,
+                Margin = new Thickness(0, 5, 0, 0), TextWrapping = TextWrapping.Wrap });
+            if (action == null)
+            {
+                Bio.Children.Add(new Border { Child = part, Padding = new Thickness(13, 12, 13, 12), Margin = new Thickness(4),
+                    CornerRadius = new CornerRadius(8), Background = ColorOf("#F4F7FA"), ToolTip = hint });
+                return;
+            }
+            var button = new Button { Content = part, Padding = new Thickness(12, 11, 12, 11), Margin = new Thickness(4),
+                HorizontalContentAlignment = HorizontalAlignment.Stretch, Background = ColorOf("#F2FBF8"),
+                BorderBrush = ColorOf("#C5E9DF"), ToolTip = hint ?? "修改" + label };
+            System.Windows.Automation.AutomationProperties.SetName(button, label);
+            button.Click += (_, _) => { if (p == person && source == career) action(); };
+            Bio.Children.Add(button);
         }
-        Fact("全名", string.IsNullOrWhiteSpace(p.FullName) ? p.Name : p.FullName);
-        Fact("出生日期", p.Birthday?.ToString("yyyy-MM-dd"));
-        Fact("存档 ID", p.Id.ToString());
-        Fact("所属球队", TeamName(p));
+        void Editable(string label, int index, string? fallback = null)
+        {
+            var f = fields.FirstOrDefault(x => x.Index == index);
+            if (f == null) { Fact(label, fallback); return; }
+            int value = source.Value(p, f);
+            string? reason = Live?.ReadOnlyReason(p, f);
+            Fact(label, f.Kind == Storage.Money ? Money.Compact(f, value) : f.Format(value),
+                reason == null ? () => EditProfile(p, f) : null, reason ?? (f.Kind == Storage.Money ? Money.Detail(value) : null));
+        }
+
+        string full = string.IsNullOrWhiteSpace(p.FullName) ? p.Name : p.FullName;
+        if (Live is { } session)
+        {
+            var parts = fields.OfType<LiveNameField>().Where(f => session.ReadOnlyReason(p, f) == null).ToArray();
+            Fact("全名", full, parts.Length == 0 ? null : () => EditNames(session, p, parts),
+                parts.Length == 0 ? "未找到可修改的独立姓名记录" : "从本生涯现有的姓名中选择");
+        }
+        else Fact("全名", full, () => EditProfile(p, fields.OfType<FullNameField>().Single()));
+        Editable("出生日期", 105, p.Birthday?.ToString("yyyy-MM-dd"));
+        Fact(Live != null ? "游戏 UID" : "存档 ID", p.Id.ToString());
+        var reason = Live?.StructureBlock(p);
+        bool allowTransfer = Live != null && reason == null && fields.Any(f => f.Index == 121);
+        Fact("所属球队", TeamName(p), allowTransfer ? () => ChangeList(p, true) : null,
+            reason ?? (allowTransfer ? "选择目标球队并确认转会（实验）" : "仅支持在线常规合同"));
         if (p.Role != Role.Player)
         {
             Fact("团队", p.Department);
             Fact("岗位", p.Position);
-            Fact("到任日期", career!.ContractDate(p, false)?.ToString("yyyy-MM-dd"));
-            Fact("合同到期", career!.ContractDate(p, true)?.ToString("yyyy-MM-dd"));
+            if (Live != null) Editable("签约日期", 123);
+            else Editable("到任日期", 120, source.ContractDate(p, false)?.ToString("yyyy-MM-dd"));
+            Editable("合同到期", 121, source.ContractDate(p, true)?.ToString("yyyy-MM-dd"));
             Fact("合同识别", p.Pending ? "待确认" : p.JobCode == 0 ? "未识别" : "已识别岗位");
         }
         else
         {
-            Fact("擅长位置", career!.Position(p));
-            Fact("合同开始", career.ContractDate(p, false)?.ToString("yyyy-MM-dd"));
-            Fact("合同到期", career.ContractDate(p, true)?.ToString("yyyy-MM-dd"));
-            Fact("成长空间", (career.Potential(p) - career.Current(p)).ToString());
+            Fact("擅长位置", source.Position(p));
+            Editable("合同开始", 120, source.ContractDate(p, false)?.ToString("yyyy-MM-dd"));
+            Editable("合同到期", 121, source.ContractDate(p, true)?.ToString("yyyy-MM-dd"));
+            Fact("成长空间", (source.Potential(p) - source.Current(p)).ToString());
         }
-        var wage = Career.Fields(p).FirstOrDefault(f => f.Index == 122);
-        if (wage != null) Fact("周薪（英镑）", career!.Value(p, wage).ToString("N0"));
+        if (fields.Any(f => f.Index == 122)) Editable("周薪", 122);
+    }
+
+    void EditProfile(Person target, Field f)
+    {
+        if (Live != null) { EditLive(Live, target, f); return; }
+        if (career is not Career file) return;
+        try
+        {
+            var next = f is FullNameField full ? LiveDialog.FullName(this, target, full) : LiveDialog.Edit(this, file, target, f);
+            if (next == null || target != person || file != career) return;
+            Apply(file.Plan(target, f, next.Value, AbilityMode.Manual).Edits);
+        }
+        catch (Exception ex) { Error(ex); }
+    }
+
+    void EditNames(LiveSession source, Person target, LiveNameField[] parts)
+    {
+        if (source != Live || !source.CanEdit) return;
+        var result = LiveDialog.ChooseName(this, source, target, parts);
+        if (result == null || source != Live || !source.CanEdit || person != target) return;
+        try
+        {
+            source.Apply(target, result.Value.Part, result.Value.Value);
+            Draw();
+        }
+        catch (Exception ex) { LiveError(source, ex); }
     }
 }
