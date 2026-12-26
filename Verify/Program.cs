@@ -1,0 +1,259 @@
+using FmSave;
+using System.IO;
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media.Imaging;
+using FmEditor;
+
+static class Program
+{
+    static void Check(bool value, string label)
+    {
+        if (!value) throw new Exception(label);
+        Console.WriteLine("PASS  " + label);
+    }
+    static void Reject<T>(Action action, string label) where T : Exception
+    {
+        try { action(); } catch (T) { Check(true, label); return; }
+        throw new Exception(label);
+    }
+    static Field Attr(Person p, string name) => Career.Fields(p).Single(f => f.Name == name);
+    [STAThread]
+    public static void Main(string[] args)
+    {
+        string file = Path.GetFullPath(args[0]);
+        byte[] hash = SHA256.HashData(File.ReadAllBytes(file));
+        var c = new Career(file);
+        var player = c.People.Single(p => p.Name == "Ethan Ampadu");
+        var coach = c.People.Single(p => p.Name == "Pep Guardiola");
+        var me = c.People.Single(p => p.Role == Role.Manager);
+        Console.WriteLine($"{c.People.Count} people. Team {me.Team}");
+        Check(c.People.Count(p => p.Role == Role.Player) == 6951 && c.People.Count(p => p.Role == Role.Staff) == 5574, "sample roster");
+        Check(me.Team == 524 && player.Team == me.Team && c.People.Count(p => p.Role == Role.Player && p.Team == me.Team) == 24, "Leeds squad");
+        Check(c.Current(player) == 146 && c.Potential(player) == 148 && c.Value(player, Attr(player, "射门")) == 6, "player baseline");
+        Check(c.Current(me) == 129 && c.Potential(me) == 200 && c.Value(me, Attr(me, "战术")) == 14, "manager baseline");
+        Check(c.Current(coach) == 190 && c.Potential(coach) == 200, "staff baseline");
+        var local = c.People.Where(p => p.Role != Role.Player && p.Team == me.Team).ToArray();
+        Check(player.TeamName == "利兹联" && me.TeamName == "利兹联", "team name mapping");
+        Check(c.GameDate == new DateOnly(2026, 7, 20) && c.Age(player) == 25, "date and age");
+        Check(StaffDirectory.Teams.Select(g => local.Count(x => StaffDirectory.Includes(x, g))).SequenceEqual(new[] { 13, 11, 8 }), "coaching, recruitment, medical teams");
+        Check(local.Count(p => p.Pending) == 6 && local.Count(p => StaffDirectory.Includes(p, StaffDirectory.Board)) == 6, "separate board and pending contracts");
+        Check(local.Single(p => p.Name == "Rishi Dhand").Position == "首席医生" && local.Single(p => p.Name == "Michael Cooke").Position == "队医", "doctor contracts");
+        var active = local.Where(x => StaffDirectory.Includes(x, StaffDirectory.Main)).ToList();
+        var analyst = active.First(p => p.Position == "招募分析师");
+        var physio = active.First(p => p.Position == "理疗师");
+        Check(active.Count == 32 && active.Contains(me) && active.Select(p => p.Id).Distinct().Count() == 32, "active staff including head coach");
+        Check(active.Count(x => x.Position == "表现分析师") == 4 && active.Count(x => x.Position == "首席表现分析师") == 1 && active.Count(x => x.Position == "招募分析师") == 3, "analyst specialties");
+        Check(analyst.Joined != null && analyst.ContractEnd > c.GameDate, "contract dates");
+        var chiefDoctor = active.Single(x => x.Position == "首席医生");
+        Check(active.Count(x => x.Position == "理疗师") == 4 && active.Count(x => x.Position == "球探") == 6 && active.Count(x => x.Position == "运动科学团队主管") == 1, "team role counts");
+        var tactic = Attr(me, "战术");
+        var auto = c.Plan(me, tactic, 20, AbilityMode.PreserveGap);
+        Console.WriteLine(auto.Note);
+        Check(auto.Overflow && auto.Edits.Length == 2 && auto.Edits[1].Field.Name.Contains("CA"), "manager PA cap warning");
+        Check(c.Plan(me, tactic, 20, AbilityMode.Manual).Edits.Length == 1, "manual mode");
+        foreach (var e in auto.Edits) c.Set(me, e.Field, e.After);
+        foreach (var e in c.Plan(me, tactic, 14, AbilityMode.PreserveGap).Edits) c.Set(me, e.Field, e.After);
+        Check(!c.Changes.Any(), "cap reversible");
+        var linked = c.Plan(player, Attr(player, "抢断"), 20, AbilityMode.PreserveGap);
+        Console.WriteLine(linked.Note);
+        Check(linked.Edits.Length == 3, "player linked adjustment");
+        foreach (var e in linked.Edits) c.Set(player, e.Field, e.After);
+        Check(c.Potential(player) - c.Current(player) == 2, "preserve CA/PA gap");
+        c.Reset();
+        string temp = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".fm");
+        try
+        {
+            Reject<ArgumentOutOfRangeException>(() => c.Set(player, Attr(player, "传球"), 21), "reject range");
+            c.Set(player, Attr(player, "当前能力 CA"), 149);
+            Reject<InvalidOperationException>(() => c.SaveAs(temp), "reject CA above PA");
+            c.Reset();
+            foreach (var p in new[] { player, coach, me })
+            {
+                c.Set(p, Attr(p, "当前能力 CA"), c.Current(p) + 1);
+                c.Set(p, Attr(p, "潜在能力 PA"), p == player ? 162 : 199);
+                c.Set(p, Attr(p, p == player ? "射门" : "战术"), 20);
+            }
+            c.Set(player, Attr(player, "前锋"), 20);
+            c.Set(player, Attr(player, "左翼卫"), 17);
+            c.Set(analyst, Attr(analyst, "数据分析"), c.Value(analyst, Attr(analyst, "数据分析")) == 20 ? 19 : 20);
+            c.Set(physio, Attr(physio, "理疗"), c.Value(physio, Attr(physio, "理疗")) == 20 ? 19 : 20);
+            c.Set(chiefDoctor, Attr(chiefDoctor, "理疗"), 19);
+            Reject<IOException>(() => c.SaveAs(file), "no overwrite");
+            c.SaveAs(temp);
+            Reject<IOException>(() => c.SaveAs(temp), "no overwrite of previous output");
+            var reopened = new Career(temp);
+            var all = reopened.People.ToDictionary(p => p.Id);
+            Check(all.Count == c.People.Count && c.People.All(p => all.TryGetValue(p.Id, out var q) && p.Name == q.Name && p.Role == q.Role && Career.Fields(p).All(f => c.Value(p, f) == reopened.Value(q, f))), "every exposed field across all records");
+            Check(c.Changes.Count == 14 && reopened.Changes.Count == 0, "14 independent changes");
+            Check(c.People.All(p =>
+            {
+                var q = all[p.Id];
+                return p.Birthday == q.Birthday && p.TeamName == q.TeamName && p.Team == q.Team && p.JobCode == q.JobCode &&
+                    p.Pending == q.Pending && p.Joined == q.Joined && p.ContractEnd == q.ContractEnd;
+            }), "preserve all profiles and contracts");
+            Check(SHA256.HashData(File.ReadAllBytes(file)).SequenceEqual(hash), "source unchanged");
+            File.WriteAllBytes(temp, [0, 1, 2, 3]);
+            Reject<InvalidDataException>(() => new Career(temp), "malformed archive");
+        }
+        finally { if (File.Exists(temp)) File.Delete(temp); }
+        c.Reset();
+        if (args.Length > 2)
+        {
+            var sample = new Career(args[2]);
+            c.Set(me, Attr(me, "战术"), 20);
+            var all = sample.People.ToDictionary(p => p.Id);
+            Check(all.Count == c.People.Count && c.People.All(p => all.TryGetValue(p.Id, out var q) && p.Name == q.Name && p.Role == q.Role && Career.Fields(p).All(f => c.Value(p, f) == sample.Value(q, f))), "known tactical 20 save matches all fields");
+            c.Reset();
+        }
+        UI(c, me, args.Length > 1 ? args[1] : null);
+    }
+
+    static void UI(Career c, Person me, string? path)
+    {
+        var app = new Application();
+        var win = new MainWindow();
+        object? Invoke(string name, params object?[] args) => typeof(MainWindow).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(win, args);
+        var root = (FrameworkElement)win.Content;
+        void Capture(string name, FrameworkElement visual)
+        {
+            if (path == null) return;
+            var bmp = new RenderTargetBitmap((int)Math.Ceiling(visual.ActualWidth), (int)Math.Ceiling(visual.ActualHeight), 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+            bmp.Render(visual);
+            var output = new PngBitmapEncoder();
+            output.Frames.Add(BitmapFrame.Create(bmp));
+            using var stream = File.Create(Path.Combine(path, name + ".png"));
+            output.Save(stream);
+        }
+        void MenuPreview(string name)
+        {
+            var combo = (ComboBox)win.FindName(name);
+            var popup = (System.Windows.Controls.Primitives.Popup)combo.Template.FindName("PART_Popup", combo);
+            var menu = (FrameworkElement)popup.Child;
+            menu.Measure(new Size(480, 530));
+            menu.Arrange(new Rect(menu.DesiredSize));
+            menu.UpdateLayout();
+            Check(menu.ActualWidth >= 220 && menu.ActualHeight > 140 && combo.ItemContainerGenerator.ContainerFromIndex(combo.SelectedIndex) is ComboBoxItem { IsSelected: true }, "UI menu template " + name);
+            Capture("menu-" + name, menu);
+        }
+        void Render(string name, int width = 1200, int height = 760)
+        {
+            ((ColumnDefinition)win.FindName("ListWidth")).Width = new GridLength(width < 1110 ? 332 : 360);
+            foreach (var id in new[] { "Values", "Bio" }) ((System.Windows.Controls.Primitives.UniformGrid)win.FindName(id)).Columns = width < 1110 ? 2 : 3;
+            root.Measure(new Size(width, height)); root.Arrange(new Rect(0, 0, width, height)); root.UpdateLayout();
+            Capture(name, root);
+        }
+        bool examples = Environment.GetCommandLineArgs().Contains("--docs");
+        if (examples)
+        {
+            ((Panel)win.FindName("LocalFiles")).Children.Clear();
+            ((TextBlock)win.FindName("LocalTitle")).Visibility = Visibility.Collapsed;
+        }
+        Render("home");
+        Invoke("Attach", c, null);
+        if (examples) ((TextBlock)win.FindName("FileInfo")).Text = "利兹联    /    示例生涯.fm";
+        Render("player"); MenuPreview("Mode");
+        var list = (ListBox)win.FindName("Roster");
+        Check(list.Items.Count == 24, "UI roster");
+        var ca = (Button)win.FindName("SortCA");
+        var pa = (Button)win.FindName("SortPA");
+        int[] Column(string label) => list.Items.Cast<object>().Select(r => (int)r.GetType().GetProperty(label)!.GetValue(r)!).ToArray();
+        Invoke("SortClick", pa, new RoutedEventArgs());
+        Check(Column("PA").SequenceEqual(Column("PA").OrderDescending()), "UI PA descending");
+        Invoke("SortClick", pa, new RoutedEventArgs());
+        Check(Column("PA").SequenceEqual(Column("PA").Order()), "UI PA ascending");
+        Invoke("SortClick", ca, new RoutedEventArgs());
+        Check(Column("CA").SequenceEqual(Column("CA").OrderDescending()), "UI CA descending");
+        ((TextBox)win.FindName("Search")).Text = "Ampadu";
+        Check(list.Items.Count == 1, "UI filter");
+        typeof(MainWindow).GetField("section", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(win, "位置");
+        Invoke("Draw"); Render("positions");
+        var activeInputs = (Dictionary<Field, TextBox>)typeof(MainWindow).GetField("boxes", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(win)!;
+        var newPos = activeInputs.Single(x => x.Key.Name == "前锋").Value;
+        newPos.Text = "20"; Invoke("Commit", newPos);
+        Check(c.Changes.Count == 1 && ((TextBlock)win.FindName("Subtitle")).Text.Contains("前锋"), "position edits independent of CA");
+        Invoke("History", false);
+        Invoke("Switch", Role.Staff, null);
+        Check(list.Items.Count == 32, "UI staff team");
+        var team = (ComboBox)win.FindName("Department");
+        var job = (ComboBox)win.FindName("Job");
+        var mode = (ComboBox)win.FindName("Mode");
+        Render("staff");
+        Check(mode.SelectedIndex == 0 && mode.Items.Count == 3, "UI estimate mode");
+        team.SelectedValue = StaffDirectory.Coaching;
+        Check(list.Items.Count == 13, "UI coaches");
+        job.SelectedValue = "表现分析师";
+        Check(list.Items.Count == 4, "UI performance analysts");
+        team.SelectedValue = StaffDirectory.Recruitment;
+        Check(list.Items.Count == 11 && job.SelectedIndex == 0 && !job.Items.Cast<MainWindow.Choice>().Any(i => i.Label == "表现分析师"), "UI cascading menus");
+        job.SelectedValue = "招募分析师";
+        Check(list.Items.Count == 3 && activeInputs.Keys.Any(f => f.Name == "数据分析"), "UI recruitment analysts");
+        Render("analyst"); MenuPreview("Department"); MenuPreview("Job");
+        var analysis = activeInputs.Single(pair => pair.Key.Name == "数据分析");
+        mode.SelectedIndex = (int)AbilityMode.Manual;
+        analysis.Value.Text = analysis.Value.Text == "20" ? "19" : "20";
+        Invoke("Commit", analysis.Value);
+        Check(c.Changes.Count == 1 && c.Changes.Single().Field == analysis.Key, "UI manual staff edit");
+        Invoke("History", false);
+        Check(c.Changes.Count == 0, "UI staff undo");
+        mode.SelectedIndex = 0;
+        ((CheckBox)win.FindName("Mine")).IsChecked = false;
+        Invoke("FilterClick", job, new RoutedEventArgs());
+        Check(list.Items.Count > 3 && (string)job.SelectedValue == "招募分析师", "UI global analysts");
+        ((CheckBox)win.FindName("Mine")).IsChecked = true;
+        Invoke("FilterClick", job, new RoutedEventArgs());
+        var shortcuts = (Panel)win.FindName("StaffSummary");
+        ((Button)shortcuts.Children[2]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check(list.Items.Count == 8 && (string)team.SelectedValue == StaffDirectory.Medical, "UI medical shortcut");
+        job.SelectedValue = "运动科学团队主管";
+        Render("compact", 964, 611);
+        job.SelectedValue = "运动科学顾问";
+        Check(list.Items.Count == 0 && ((FrameworkElement)win.FindName("Empty")).Visibility == Visibility.Visible && activeInputs.Count == 0, "UI vacant role");
+        job.SelectedValue = "首席医生";
+        Check(list.Items.Count == 1 && activeInputs.Keys.Any(f => f.Name == "理疗"), "UI chief doctor");
+        Render("medical");
+        ((Button)((Panel)win.FindName("Tabs")).Children.Cast<Button>().Single(x => (string)x.Content == "档案")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check(((Panel)win.FindName("Bio")).Children.Count == 9, "UI profile");
+        Render("profile");
+        team.SelectedValue = StaffDirectory.Pending;
+        Check(list.Items.Count == 6, "UI pending");
+        team.SelectedValue = StaffDirectory.All;
+        Check(list.Items.Count == 44, "UI all staff");
+        job.SelectedValue = "主教练";
+        Check(list.Items.Count == 1 && activeInputs.ContainsKey(Attr(me, "战术")), "UI coach in staff list");
+        foreach (var category in StaffDirectory.Filters)
+        {
+            team.SelectedValue = category;
+            var jobs = job.Items.Cast<MainWindow.Choice>().ToArray();
+            foreach (var entry in jobs)
+            {
+                job.SelectedValue = entry.Label;
+                if (list.Items.Count != entry.Total) throw new Exception(category + " " + entry.Label);
+            }
+        }
+        Check(true, "all home groups and job counts");
+        var mine = (CheckBox)win.FindName("Mine");
+        mine.IsChecked = false;
+        Invoke("FilterClick", mine, new RoutedEventArgs());
+        job.SelectedValue = StaffDirectory.AnyJob;
+        Check(list.Items.Count == 5575, "UI all staff across career");
+        ((TextBox)win.FindName("Search")).Text = "利兹联";
+        Check(list.Items.Count >= 44, "UI club name search");
+        Invoke("Switch", Role.Manager, null);
+        var inputs = (Dictionary<Field, TextBox>)typeof(MainWindow).GetField("boxes", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(win)!;
+        var box = inputs[Attr(me, "战术")];
+        box.Text = "20";
+        Invoke("Commit", box);
+        Check(c.Changes.Count == 2 && c.Value(me, Attr(me, "战术")) == 20, "UI change");
+        if (!examples) Render("manager");
+        Invoke("History", false);
+        Check(c.Changes.Count == 0, "UI undo");
+        Invoke("History", true);
+        Check(c.Changes.Count == 2 && c.Value(me, Attr(me, "战术")) == 20, "UI redo");
+        c.Reset();
+        win.Close();
+        app.Shutdown();
+    }
+}

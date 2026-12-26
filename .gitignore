@@ -1,0 +1,18 @@
+**/bin/
+**/obj/
+.vs/
+release/
+*.fm
+*.tmp
+*.user
+*.suo
+# Local planning drafts and original screen captures
+/docs/*.png
+/docs/*.docx
+/docs/FM2027-*.md
+*.bak
+*.fm.*
+.env*
+*.log
+.vscode/
+artifacts/

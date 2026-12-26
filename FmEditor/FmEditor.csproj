@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <Resource Include="Crest.ico" />
+    <ProjectReference Include="..\FmSave\FmSave.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <ApplicationIcon>Crest.ico</ApplicationIcon>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+</Project>

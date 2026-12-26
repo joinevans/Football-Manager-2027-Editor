@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="FmEditor/FmEditor.csproj" />
+  <Project Path="FmSave/FmSave.csproj" />
+  <Project Path="Verify/Verify.csproj" />
+</Solution>
