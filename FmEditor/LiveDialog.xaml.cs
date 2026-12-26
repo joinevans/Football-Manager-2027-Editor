@@ -22,9 +22,9 @@ public partial class LiveDialog : Window
 
     public static GameInstance? Choose(Window owner, IReadOnlyList<GameInstance> games)
     {
-        var dialog = new LiveDialog(owner, "连接正在运行的游戏",
-            "请先备份并载入单人生涯，暂停日期推进。双击下方游戏进程即可连接。",
-            "当前仅适配 FM27 27.2.1 的 Steam 27314995 和 Game Pass 0.9.2701.0。连接后请先核对日期、球队和主教练。", "连接游戏");
+        var dialog = new LiveDialog(owner, T("连接正在运行的游戏"),
+            T("请先备份并载入单人生涯，暂停日期推进。双击下方游戏进程即可连接。"),
+            !Chinese ? "FM27 27.2.1 · Steam 27314995 / Game Pass 0.9.2701.0" : "当前仅适配 FM27 27.2.1 的 Steam 27314995 和 Game Pass 0.9.2701.0。连接后请先核对日期、球队和主教练。", T("连接游戏"));
         dialog.Confirm.IsEnabled = false;
         dialog.Instances.Visibility = Visibility.Visible;
         dialog.Instances.ItemsSource = games;
@@ -35,10 +35,10 @@ public partial class LiveDialog : Window
     public static int? Edit(MainWindow owner, IPersonSource session, Person person, Field field)
     {
         bool live = session is LiveSession;
-        var dialog = new LiveDialog(owner, $"修改{MainWindow.FieldLabel(field)}",
+        var dialog = new LiveDialog(owner, $"{T("修改")} {MainWindow.FieldLabel(field)}",
             $"{person.Name}    UID {person.Id}\n{person.TeamName}    CA {session.Current(person)}    PA {session.Potential(person)}",
-            $"输入要求为 {field.Range}。" + (live ? "请确认人物和当前数值与暂停的游戏一致。" : "另存新档后生效。"),
-            live ? "应用到游戏" : "确认修改");
+            RangeText(field) + "  " + (live ? T("请确认人物和当前数值与暂停的游戏一致。") : T("另存新档后生效。")),
+            live ? T("应用到游戏") : T("确认修改"));
         if (field.Kind == Storage.Money)
         {
             int original = session.Value(person, field);
@@ -60,7 +60,7 @@ public partial class LiveDialog : Window
     internal void PrepareMoney(GameCurrency money, Field field, int original, bool live)
     {
         EditArea.Visibility = Visibility.Visible;
-        FieldSummary.Text = $"{MainWindow.FieldLabel(field)}（{money.Name}）\n{money.Detail(original)}";
+        FieldSummary.Text = $"{MainWindow.FieldLabel(field)} ({T(money.Name)})\n{money.Detail(original)}";
         NewValue.Width = 190;
         NewValue.FontSize = 17;
         NewValue.MaxLength = 18;
@@ -68,7 +68,8 @@ public partial class LiveDialog : Window
         {
             bool valid = money.Parse(field, NewValue.Text, out int pounds);
             Confirm.IsEnabled = valid && original != pounds;
-            Warning.Text = $"请输入{money.Name}整数，范围 {money.Exact(field.Min)} 至 {money.Exact(field.Max)}，不带单位或分隔符。" +
+            Warning.Text = !Chinese ? $"{T("金额提示")} ({money.Code})  {money.Exact(field.Min)} – {money.Exact(field.Max)}" +
+                (valid ? $"\n£{pounds:N0} ≈ {money.Exact(pounds)}" : "") : $"请输入{money.Name}整数，范围 {money.Exact(field.Min)} 至 {money.Exact(field.Max)}，不带单位或分隔符。" +
                 (valid ? $"\n{(live ? "游戏将写入" : "另存时写入")} £{pounds:N0}，折合 {money.Exact(pounds)}。" : "");
         };
         NewValue.Text = money.Amount(original).ToString();
@@ -92,20 +93,20 @@ public partial class LiveDialog : Window
 
     public static int? ConfirmAddition(Window owner, Person p, LiveOption option, bool transfer)
     {
-        string action = transfer ? "确认转会" : "确认添加语言";
-        string target = transfer ? $"{p.TeamName}  →  {option.Name}（UID {option.Id}）" : option.Name;
+        string action = transfer ? T("确认转会") : T("确认添加语言");
+        string target = transfer ? $"{p.TeamName}  →  {option.Name}（UID {option.Id}）" : T(option.Name);
         string note = transfer
-            ? "沿用原合同薪资和到期日，任职日期更新为今天。不会处理转会费、注册、阵容或战术。"
-                + (p.Role == Role.Player ? "请先移出比赛阵容，转会后重新分配号码。" :
-                    p.Role == Role.Manager ? "玩家执教控制权能否随合同转移尚未实测。" : "保留现有岗位。")
-            : "将新增一条独立的语言记录，熟练度范围 1–10。";
-        var d = new LiveDialog(owner, action + "（实验）", $"{p.Name}    UID {p.Id}\n{target}",
-            note + "此操作将直接写入游戏，成功后清空撤销和重做。尚未实机验证，可能导致游戏崩溃或存档异常。仅在已备份的暂停副本中继续。", action);
+            ? T("沿用原合同薪资和到期日，任职日期更新为今天。不会处理转会费、注册、阵容或战术。")
+                + (p.Role == Role.Player ? T("请先移出比赛阵容，转会后重新分配号码。") :
+                    p.Role == Role.Manager ? T("玩家执教控制权能否随合同转移尚未实测。") : T("保留现有岗位。"))
+            : !Chinese ? T("添加语言") + " 1–10" : "将新增一条独立的语言记录，熟练度范围 1–10。";
+        var d = new LiveDialog(owner, action + T("（实验）"), $"{p.Name}    UID {p.Id}\n{target}",
+            note + (!Chinese ? " " + T("警告") + " " + T("成功清空历史") : "此操作将直接写入游戏，成功后清空撤销和重做。尚未实机验证，可能导致游戏崩溃或存档异常。仅在已备份的暂停副本中继续。"), action);
         if (!transfer)
         {
             d.field = new Field("语言", option.Name, 200, 1, 1, 10);
             d.EditArea.Visibility = Visibility.Visible;
-            d.FieldSummary.Text = "语言熟练度    1–10";
+            d.FieldSummary.Text = T("语言") + "    1–10";
             d.NewValue.Text = "10";
             d.Loaded += (_, _) => { d.NewValue.Focus(); d.NewValue.SelectAll(); };
         }
@@ -115,11 +116,11 @@ public partial class LiveDialog : Window
 
     public static (LiveNameField Part, int Value)? ChooseName(Window owner, LiveSession source, Person person, LiveNameField[] parts)
     {
-        var d = new LiveDialog(owner, "修改姓名", "", "搜索本生涯已有的姓名。全名、常用名及姓、名可能分别显示。每次只修改所选项。", "应用到游戏");
+        var d = new LiveDialog(owner, T("修改姓名"), "", !Chinese ? T("点击姓名") : "搜索本生涯已有的姓名。全名、常用名及姓、名可能分别显示。每次只修改所选项。", T("应用到游戏"));
         d.Picker.Visibility = d.Parts.Visibility = Visibility.Visible;
         d.Confirm.IsEnabled = false;
         int revision = source.Revision;
-        d.Parts.ItemsSource = parts.Select(part => new MainWindow.Choice(part.Name + "    " + part.Format(source.Value(person, part)),
+        d.Parts.ItemsSource = parts.Select(part => new MainWindow.Choice(T(part.Name) + "    " + part.Format(source.Value(person, part)),
             "M3,18 L4,14 16,2 20,6 8,18 Z", "#007D69", "#DBF6EE")).ToArray();
         void Rebuild()
         {
@@ -127,7 +128,7 @@ public partial class LiveDialog : Window
             var part = parts[d.Parts.SelectedIndex];
             if (!source.CanEdit || revision != source.Revision) { d.Confirm.IsEnabled = false; return; }
             int current = source.Value(person, part);
-            d.Info.Text = $"{person.Name}    UID {person.Id}    ·    当前{part.Name}  {part.Format(current)}";
+            d.Info.Text = $"{person.Name}    UID {person.Id}    ·    {T(part.Name)}  {part.Format(current)}";
             d.Options.ItemsSource = part.Find(d.Query.Text.Trim()).Where(i => i != current)
                 .Select(i => new Option(i, part.Format(i))).ToArray();
         }
@@ -142,7 +143,7 @@ public partial class LiveDialog : Window
 
     public static int? FullName(Window owner, Person person, FullNameField name)
     {
-        var d = new LiveDialog(owner, "修改档案全名", person.Name, "仅修改档案全名，列表姓名、常用名和存档摘要保持不变。", "确认修改");
+        var d = new LiveDialog(owner, T("修改档案全名"), person.Name, !Chinese ? T("仅全名") : "仅修改档案全名，列表姓名、常用名和存档摘要保持不变。", T("确认修改"));
         d.Picker.Visibility = Visibility.Visible;
         d.Options.Visibility = Visibility.Collapsed;
         d.Query.Text = string.IsNullOrEmpty(person.FullName) ? person.Name : person.FullName;
@@ -166,7 +167,7 @@ public partial class LiveDialog : Window
     {
         if (field != null && !field.TryParse(NewValue.Text, out _))
         {
-            Warning.Text = $"输入要求为 {field.Range}。";
+            Warning.Text = RangeText(field) + "  ";
             NewValue.Focus();
             NewValue.SelectAll();
             return;

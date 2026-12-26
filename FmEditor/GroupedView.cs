@@ -41,14 +41,14 @@ public partial class MainWindow
             var header = new DockPanel { Margin = new Thickness(0, 0, 0, 7) };
             var count = new TextBlock
             {
-                Text = items.Length + " 项", Foreground = ColorOf("#617389"),
+                Text = items.Length + (Chinese ? " 项" : ""), Foreground = ColorOf("#617389"),
                 VerticalAlignment = VerticalAlignment.Center, FontSize = 12
             };
             DockPanel.SetDock(count, Dock.Right);
             header.Children.Add(count);
             header.Children.Add(new TextBlock
             {
-                Text = group == "位置" ? "位置熟练度" : group,
+                Text = T(group == "位置" ? "位置熟练度" : group), TextWrapping = TextWrapping.Wrap,
                 Foreground = ColorOf("#14364B"), FontWeight = FontWeights.Bold, FontSize = 16
             });
             panel.Children.Add(new Border
@@ -71,7 +71,7 @@ public partial class MainWindow
     {
         int count = GroupBoard.Children.Count;
         if (count == 0) return;
-        int columns = Math.Min(count, width >= 780 ? 4 : width >= 390 ? 2 : 1);
+        int columns = Math.Min(count, width >= (Chinese ? 780 : 1040) ? 4 : width >= (Chinese ? 390 : 490) ? 2 : 1);
         if (!force && GroupBoard.ColumnDefinitions.Count == columns) return;
         GroupBoard.ColumnDefinitions.Clear();
         GroupBoard.RowDefinitions.Clear();

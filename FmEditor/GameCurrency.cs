@@ -47,6 +47,11 @@ internal sealed record GameCurrency(string Code, string Name, string Symbol, int
     public string Compact(Field f, int pounds)
     {
         long n = Amount(pounds);
+        if (!Chinese)
+        {
+            string compact = n >= 1_000_000_000 ? $"{n / 1_000_000_000m:0.##}B" : n >= 1_000_000 ? $"{n / 1_000_000m:0.##}M" : n.ToString("N0");
+            return Symbol + compact + (f.Index == 122 ? T("/周") : "");
+        }
         string number = n switch
         {
             >= 99_999_500 => (n / 100_000_000m).ToString("0.#", CultureInfo.InvariantCulture) + "亿",
@@ -83,8 +88,8 @@ public partial class MainWindow
         var detected = GameCurrency.Detect(GameFile);
         Money = currencyOverride ?? detected ?? GameCurrency.Euro;
         if (Live != null) Live.MoneyForLog = Money.Code == "GBP" ? null : Money.Exact;
-        CurrencyButton.Content = Money.Symbol + "  " + Money.Name + "  ▾";
-        CurrencyButton.ToolTip = (currencyOverride != null ? "手动选择" : detected == null ? "未识别游戏币种，默认欧元" : "跟随游戏") +
+        CurrencyButton.Content = Money.Symbol + "  " + (Chinese ? Money.Name : Money.Code) + "  ▾";
+        CurrencyButton.ToolTip = !Chinese ? T(Money.Name) + " · " + T(currencyOverride == null ? detected == null ? "未识别，默认欧元" : "跟随游戏" : "手动选择") : (currencyOverride != null ? "手动选择" : detected == null ? "未识别游戏币种，默认欧元" : "跟随游戏") +
             "    ·    使用游戏参考汇率，点击切换";
     }
     void CurrencyClick(object sender, RoutedEventArgs e)
@@ -111,9 +116,9 @@ public partial class MainWindow
             };
             menu.Items.Add(item);
         }
-        Add(null, "跟随游戏   ·   " + (GameCurrency.Detect(GameFile)?.Name ?? "未识别，默认欧元"));
+        Add(null, T("跟随游戏") + "   ·   " + T(GameCurrency.Detect(GameFile)?.Name ?? "未识别，默认欧元"));
         menu.Items.Add(new Separator());
-        foreach (var c in GameCurrency.All) Add(c, $"{c.Symbol}   {c.Name}   {c.Code}");
+        foreach (var c in GameCurrency.All) Add(c, $"{c.Symbol}   {T(c.Name)}   {c.Code}");
         menu.IsOpen = true;
     }
 
@@ -133,5 +138,5 @@ public partial class MainWindow
 
     string ChangeText(Change c) => c.Field.Kind == Storage.Money
         ? $"{c.Person.Name}  ·  {FieldLabel(c.Field)}    {Money.Detail(c.Before)} → {Money.Detail(c.After)}"
-        : c.ToString();
+        : Chinese ? c.ToString() : $"{c.Person.Name} · {FieldLabel(c.Field)}    {c.Field.Format(c.Before)} → {c.Field.Format(c.After)}";
 }

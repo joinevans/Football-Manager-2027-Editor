@@ -1,6 +1,12 @@
 # Football Manager 2027 Editor
 
-**v1.2.1 正式版**　[实机验证指南](docs/LIVE-TEST.md) · [设计与验收方案](docs/LIVE-EDITOR.md)
+[简体中文](#简体中文) · [English](#english) · [Français](#français) · [Deutsch](#deutsch) · [日本語](#日本語) · [한국어](#한국어) · [Italiano](#italiano) · [Español](#español)
+
+## 简体中文
+
+**v1.2.2**　[实机验证指南](docs/LIVE-TEST.md) · [设计与验收方案](docs/LIVE-EDITOR.md)
+
+点击顶栏地球图标即可切换简体中文、英语、法语、德语、日语、韩语、意大利语或西班牙语，默认简体中文。选择保存在本机 %LOCALAPPDATA%\FmEditor\language.txt。切换界面语言不改变游戏中的姓名、球队名称、人物掌握的语言或货币设置。部分底层诊断会附带中文原文。
 
 在线和离线均支持[按多个位置、年龄、CA 和 PA 筛选球员](docs/USAGE.md#球员筛选与货币设置)。周薪和参考金额可跟随本机游戏货币偏好或手动切换。
 
@@ -23,7 +29,7 @@
 
 ## 使用方法
 
-1. 在 [Releases](https://github.com/joinevans/Football-Manager-2027-Editor/releases/latest) 的 Assets 下载并运行 `FmEditor.exe`，或按安装指南从源码构建。也可以将 .fm 文件拖到窗口，或将文件路径作为启动参数传入。
+1. 在 [Releases](https://github.com/joinevans/Football-Manager-2027-Editor/releases) 的 Assets 下载 Windows x64 可执行文件，或按安装指南从源码构建。多语言功能需要 v1.2.2 或更新版本。也可以将 .fm 文件拖到窗口，或将文件路径作为启动参数传入。
 2. 选择“球员”“职员”或“我的教练”。能识别执教球队时，球员和职员默认开启“仅看本队”。可按姓名、ID、球队或岗位搜索，ID 取自本份存档。
 3. 输入整数后按 Enter 或切换焦点确认。黄色为已修改字段。按 Esc 取消当前输入。CA、PA 取值为 1 至 200，基础属性为 1 至 20，薪资和语言等按各页提示填写。CA 大于 PA 时会阻止另存。
 4. “查看变更”列出人物、字段与前后值。“另存新档”需选择未占用的新文件名。另存完成后窗口切换到新档，撤销记录清空。
@@ -33,7 +39,7 @@
 
 ## 扩展编辑
 
-[合同、英镑周薪、适应性、岗位偏好、语言和球员资料](docs/USAGE.md#合同薪资和个人资料)支持撤销、重做和另存回读。新语言追加功能处于实验阶段，请保留原档。存档字段定位参考 [fm-open-scout 格式研究](https://github.com/YanivGabay/fm-open-scout/blob/main/FORMAT.md)，声誉、个性和参考金额的含义部分依赖推断。
+[合同、周薪、适应性、岗位偏好、语言和球员资料](docs/USAGE.md#合同薪资和个人资料)支持撤销、重做和另存回读。新语言追加功能处于实验阶段，请保留原档。存档字段定位参考 [fm-open-scout 格式研究](https://github.com/YanivGabay/fm-open-scout/blob/main/FORMAT.md)，声誉、个性和参考金额的含义部分依赖推断。
 
 ## 职员团队与岗位
 
@@ -83,3 +89,262 @@ dotnet publish FmEditor -c Release -r win-x64 --self-contained false -p:PublishS
 FmSave 存放离线读写和共用人物模型，FmLive 负责本地游戏连接，FmEditor 为 WPF 界面。Verify 使用本地利兹联样本断言指定人物、字段和人数。测试存档不随项目分发。详细参数见[构建及验证说明](docs/INSTALL.md#回归验证)。
 
 职员岗位代码参考 [FM27 职员与合同研究](https://github.com/barak14/fm-editor/blob/main/docs/fm27/memory-layout.md)，并以利兹联样本比对。格式研究参考 [fm-open-scout](https://github.com/YanivGabay/fm-open-scout/blob/main/FORMAT.md) 的球员记录说明及 [FM-24-Match-Harness](https://github.com/PhilipArmstead/FM-24-Match-Harness/blob/main/docs/FIXTURE.md) 的职员属性顺序。压缩使用 [ZstdSharp.Port](https://www.nuget.org/packages/ZstdSharp.Port/0.9.1)。
+
+---
+
+## English
+
+**v1.2.2** · [Release history](CHANGELOG.md#english) · [Releases](https://github.com/joinevans/Football-Manager-2027-Editor/releases)
+
+A community-built Windows editor for Football Manager 2027. Open a local save or connect to a running single-player career. Keep a backup before editing.
+
+### Getting started
+
+Install the [.NET 11 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) for Windows x64. Download the Windows executable under Assets and run it. For these language options, use version 1.2.2 or later. Click the globe in the top bar and choose English. The editor remembers your choice. It leaves names from the game and the currency setting alone.
+
+### Offline editing
+
+Open a .fm file or drop it into the window. Choose Players, Staff or Manager. Search by name, club, job or ID. Press Enter to apply a value or Esc to cancel. Review Changes and use Save as with a new filename. Load the copy in FM and advance a day to check the results.
+
+Player filters match any selected position at the specified proficiency (default 15) and all age, CA and PA limits. Staff filters narrow by department and job. Basic ratings range from 1 to 20. CA and PA range from 1 to 200. Offline estimates can adjust both, but are not official formulas. CA above PA blocks saving.
+
+Edit contract dates, wages, existing language skills, personality and role preferences where available. Hover over a wage to see the full amount. The editor converts the chosen currency to whole pounds. Special contracts may be read-only.
+
+### Live editing
+
+FM 27.2.1+2536568 · Steam Windows 27314995 · Game Pass Windows 0.9.2701.0
+
+Load a single-player career and pause FM. Choose Live editor and double-click the correct process. Verify the date, club and manager. Edits write directly to the game. Save a copy inside FM before leaving. Disconnecting does not undo edits. A day change refreshes the roster and clears undo history.
+
+> [!WARNING]
+> Live transfers and adding languages are experimental and may corrupt saves. Use a disposable copy. Transfers do not handle fees, registration, lineups or tactics. Both operations clear undo history. Some technical messages include the original Chinese diagnostic.
+
+### Build from source with the .NET 11 SDK
+
+```powershell
+dotnet build Fm2027.slnx -c Release
+dotnet run --project FmEditor -c Release
+dotnet publish FmEditor -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=None -o release
+```
+
+---
+
+## Français
+
+**v1.2.2** · [Historique des versions](CHANGELOG.md#français) · [Releases](https://github.com/joinevans/Football-Manager-2027-Editor/releases)
+
+Éditeur communautaire de Football Manager 2027 pour Windows. Travaillez sur une sauvegarde locale ou connectez-vous à une carrière solo en cours. Conservez une copie de secours.
+
+### Prise en main
+
+Installez [.NET 11 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) pour Windows x64. Téléchargez le fichier exécutable sous Assets et lancez-le. À partir de la version 1.2.2, cliquez sur le globe en haut et choisissez Français. Ce choix est mémorisé sans modifier les noms du jeu ni la devise.
+
+### Édition hors ligne
+
+Ouvrez ou déposez un fichier .fm. Choisissez Joueurs, Staff ou Manager. Recherchez par nom, club, fonction ou ID. Validez avec Entrée ou annulez avec Échap. Vérifiez les modifications puis cliquez sur Enregistrer sous et choisissez un nouveau nom. Rechargez la copie dans FM et avancez d’un jour.
+
+Un seul des postes sélectionnés doit atteindre le seuil fixé (15 par défaut). Toutes les limites d’âge, de CA et de PA s’appliquent. Filtrez le staff par département et fonction. Attributs de 1 à 20, CA et PA de 1 à 200. Les ajustements hors ligne sont des estimations. Une CA supérieure à la PA bloque la sauvegarde.
+
+Modifiez les dates de contrat, le salaire, les langues connues, la personnalité et les préférences de poste. Survolez le salaire pour voir le montant complet. La conversion se fait en livres sterling entières. Certains contrats sont en lecture seule.
+
+### Édition en direct
+
+FM 27.2.1+2536568 · Steam Windows 27314995 · Game Pass Windows 0.9.2701.0
+
+Chargez votre partie solo et mettez le jeu en pause. Dans Éditeur en direct, double-cliquez sur le processus voulu. Vérifiez la date, le club et le manager. Les modifications sont immédiates. Enregistrez une copie dans FM. La déconnexion ne les annule pas. Le changement de jour recharge la liste et efface l’historique d’annulation.
+
+> [!WARNING]
+> Les transferts en direct et l’ajout de langues sont expérimentaux et risquent de corrompre la partie. Testez sur une copie. Les frais, inscriptions, compositions et tactiques ne sont pas gérés. Ces opérations effacent l’historique d’annulation. Certains diagnostics techniques restent en chinois.
+
+### Compilation avec le SDK .NET 11
+
+```powershell
+dotnet build Fm2027.slnx -c Release
+dotnet run --project FmEditor -c Release
+dotnet publish FmEditor -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=None -o release
+```
+
+---
+
+## Deutsch
+
+**v1.2.2** · [Versionsverlauf](CHANGELOG.md#deutsch) · [Releases](https://github.com/joinevans/Football-Manager-2027-Editor/releases)
+
+Ein von der Community entwickelter Windows-Editor für Football Manager 2027. Bearbeite lokale Spielstände oder verbinde dich mit einer laufenden Einzelspielerkarriere. Lege vorher eine Sicherung an.
+
+### Erste Schritte
+
+Installiere die [.NET 11 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) für Windows x64. Lade die EXE unter Assets herunter und starte sie. Klicke ab Version 1.2.2 oben auf die Weltkugel und wähle Deutsch. Die Sprache wird lokal gespeichert. Namen im Spiel und Währung bleiben unverändert.
+
+### Offline bearbeiten
+
+Öffne eine .fm-Datei oder ziehe sie ins Fenster. Wähle Spieler, Stab oder Trainer. Suche nach Name, Verein, Funktion oder ID. Bestätige mit der Eingabetaste oder brich mit Esc ab. Prüfe die Änderungen und wähle Speichern unter mit neuem Dateinamen. Lade die Kopie in FM und gehe einen Tag weiter.
+
+Mindestens eine gewählte Position muss den Mindestwert erreichen (Standard 15). Alle Alters-, CA- und PA-Grenzen gelten gemeinsam. Filtere Mitarbeiter nach Abteilung und Stelle. Attribute reichen von 1 bis 20, CA und PA von 1 bis 200. Die automatische Anpassung im Offline-Modus ist eine Schätzung. CA über PA verhindert das Speichern.
+
+Bearbeite Vertragsdaten, Gehalt, Sprachkenntnisse, Persönlichkeit und Stellenpräferenzen. Der vollständige Betrag erscheint beim Zeigen auf den Wochenlohn. Beträge werden in ganze Pfund umgerechnet. Sonderverträge sind teilweise schreibgeschützt.
+
+### Live bearbeiten
+
+FM 27.2.1+2536568 · Steam Windows 27314995 · Game Pass Windows 0.9.2701.0
+
+Lade die Einzelspielerkarriere und pausiere das Spiel. Öffne den Live-Editor und doppelklicke auf den richtigen Prozess. Prüfe Datum, Verein und Trainer. Änderungen wirken sofort. Speichere in FM eine Kopie. Trennen macht Änderungen nicht rückgängig. Beim Tageswechsel wird die Liste aktualisiert und der Rückgängig-Verlauf gelöscht.
+
+> [!WARNING]
+> Live-Transfers und neue Sprachen sind experimentell und können Spielstände beschädigen. Nutze eine Testkopie. Ablösen, Registrierung, Aufstellung und Taktik bleiben unberücksichtigt. Beide Vorgänge löschen den Rückgängig-Verlauf. Technische Details können auf Chinesisch erscheinen.
+
+### Erstellen mit dem .NET 11 SDK
+
+```powershell
+dotnet build Fm2027.slnx -c Release
+dotnet run --project FmEditor -c Release
+dotnet publish FmEditor -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=None -o release
+```
+
+---
+
+## 日本語
+
+**v1.2.2** · [更新履歴](CHANGELOG.md#日本語) · [Releases](https://github.com/joinevans/Football-Manager-2027-Editor/releases)
+
+Football Manager 2027 向けのコミュニティ製 Windows エディターです。ローカルのセーブデータと、起動中のシングルプレイの両方に対応します。編集前に必ずバックアップを作成してください。
+
+### はじめに
+
+Windows x64 用の [.NET 11 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) をインストールし、Assets から実行ファイルをダウンロードして起動します。v1.2.2 以降では上部の地球アイコンから日本語を選べます。設定はこの PC に保存されます。ゲーム内の人名、クラブ名、通貨設定は変更されません。
+
+### オフライン編集
+
+.fm ファイルを開くか、ウィンドウにドロップします。選手、スタッフ、自分の監督から選び、名前、クラブ、役職、ID で検索します。Enter で確定、Esc でキャンセルできます。変更一覧を確認し「別名で保存」で新しいファイルを作成します。FM でコピーを読み込み、日付を進めて確認してください。
+
+選択した位置のうち少なくとも一つが最低適性（初期値15）を満たし、年齢・CA・PA の全条件に合う選手を表示します。スタッフは部門と役職で絞り込めます。基本能力は1～20、CA と PA は1～200です。オフラインの自動調整は推定値です。CA が PA を超えると保存できません。
+
+契約日、週給、既存言語の習熟度、性格、希望職種を編集できます。週給にカーソルを置くと全額を表示します。書き込み時に整数の英ポンドに換算します。特殊な契約は読取専用の場合があります。
+
+### ライブ編集
+
+FM 27.2.1+2536568 · Steam Windows 27314995 · Game Pass Windows 0.9.2701.0
+
+シングルプレイを読み込んで一時停止し、「ライブ編集」で対象プロセスをダブルクリックします。日付、クラブ、監督を確認してください。変更は即時反映されます。FM 内で別名保存してください。切断しても変更は残ります。日付が変わると一覧が更新され、元に戻す履歴は消去されます。
+
+> [!WARNING]
+> ライブ移籍と言語追加は試験機能で、セーブが破損する可能性があります。必ずテスト用コピーで使用してください。移籍金、登録、布陣、戦術には対応しません。両操作で元に戻す履歴が消えます。一部の技術情報には中国語の原文が含まれます。
+
+### .NET 11 SDK でビルド
+
+```powershell
+dotnet build Fm2027.slnx -c Release
+dotnet run --project FmEditor -c Release
+dotnet publish FmEditor -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=None -o release
+```
+
+---
+
+## 한국어
+
+**v1.2.2** · [업데이트 기록](CHANGELOG.md#한국어) · [Releases](https://github.com/joinevans/Football-Manager-2027-Editor/releases)
+
+Football Manager 2027 커뮤니티에서 만든 Windows 편집기입니다. 로컬 세이브를 열거나 실행 중인 싱글 커리어에 연결할 수 있습니다. 편집 전에 반드시 원본을 백업하세요.
+
+### 시작하기
+
+Windows x64용 [.NET 11 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/11.0)을 설치한 뒤 Assets에서 실행 파일을 내려받아 실행합니다. v1.2.2부터 상단 지구본을 눌러 한국어를 선택할 수 있습니다. 선택은 이 PC에 저장되며 게임의 인물명, 구단명, 통화 설정은 바뀌지 않습니다.
+
+### 오프라인 편집
+
+.fm 파일을 열거나 창으로 끌어 놓습니다. 선수, 스태프, 내 감독 중 하나를 선택하고 이름, 구단, 직책 또는 ID로 검색합니다. Enter로 확정하고 Esc로 취소합니다. 변경 내역을 확인한 뒤 다른 이름으로 저장합니다. FM에서 사본을 불러와 하루를 진행하고 확인하세요.
+
+선택한 포지션 중 하나 이상이 최소 숙련도(기본 15)를 충족하고 나이, CA, PA의 모든 범위에 맞는 선수를 표시합니다. 스태프는 부서와 직책으로 필터링합니다. 기본 능력치는 1–20, CA와 PA는 1–200입니다. 오프라인 자동 조정은 추정치이며 CA가 PA를 넘으면 저장할 수 없습니다.
+
+계약 날짜, 주급, 기존 언어 숙련도, 성격, 선호 직책을 편집할 수 있습니다. 주급에 마우스를 올리면 전체 금액이 표시됩니다. 저장 시 파운드 정수로 환산합니다. 일부 특수 계약은 읽기 전용입니다.
+
+### 실시간 편집
+
+FM 27.2.1+2536568 · Steam Windows 27314995 · Game Pass Windows 0.9.2701.0
+
+싱글 커리어를 불러와 일시 정지합니다. 실시간 편집에서 해당 프로세스를 더블 클릭한 뒤 날짜와 구단, 감독을 확인합니다. 편집 즉시 게임에 반영되므로 FM에서 새 파일로 저장하세요. 연결을 끊어도 변경은 유지됩니다. 날짜가 바뀌면 명단을 갱신하고 실행 취소 기록을 초기화합니다.
+
+> [!WARNING]
+> 실시간 이적과 언어 추가는 실험 기능으로 세이브가 손상될 수 있습니다. 테스트 사본에서만 사용하세요. 이적료, 등록, 경기 명단, 전술은 처리하지 않습니다. 두 작업 모두 실행 취소 기록을 지웁니다. 일부 기술 정보에는 중국어 원문이 표시됩니다.
+
+### .NET 11 SDK로 빌드
+
+```powershell
+dotnet build Fm2027.slnx -c Release
+dotnet run --project FmEditor -c Release
+dotnet publish FmEditor -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=None -o release
+```
+
+---
+
+## Italiano
+
+**v1.2.2** · [Cronologia delle versioni](CHANGELOG.md#italiano) · [Releases](https://github.com/joinevans/Football-Manager-2027-Editor/releases)
+
+Editor per Windows realizzato dalla comunità di Football Manager 2027. Apri un salvataggio locale o collegati a una carriera in corso per giocatore singolo. Crea prima una copia di sicurezza.
+
+### Primi passi
+
+Installa [.NET 11 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) per Windows x64. Scarica l’eseguibile da Assets e avvialo. Dalla versione 1.2.2, fai clic sul globo in alto e scegli Italiano. La scelta viene salvata sul PC. Nomi di persone e squadre e valuta restano invariati.
+
+### Modifica offline
+
+Apri o trascina un file .fm nella finestra. Scegli Giocatori, Staff o Mister. Cerca per nome, club, incarico o ID. Conferma con Invio o annulla con Esc. Controlla le modifiche e usa Salva come con un nuovo nome. Carica la copia in FM e avanza di un giorno.
+
+Almeno una posizione selezionata deve raggiungere il livello minimo (15 di base). Tutti i limiti di età, CA e PA si applicano insieme. Filtra lo staff per reparto e incarico. Attributi da 1 a 20, CA e PA da 1 a 200. Gli adeguamenti offline sono stime. Se CA supera PA il salvataggio è bloccato.
+
+Puoi modificare date del contratto, ingaggio, lingue note, personalità e preferenze. Passa il mouse sull’ingaggio per vedere l’importo completo. La conversione avviene in sterline intere. Alcuni contratti sono di sola lettura.
+
+### Modifica in diretta
+
+FM 27.2.1+2536568 · Steam Windows 27314995 · Game Pass Windows 0.9.2701.0
+
+Carica la partita singola e metti in pausa. In Editor live fai doppio clic sul processo corretto. Controlla data, club e allenatore. Le modifiche sono immediate. Salva una copia in FM. La disconnessione non annulla le modifiche. Al cambio di giorno la rosa si aggiorna e la cronologia di annullamento viene cancellata.
+
+> [!WARNING]
+> I trasferimenti in diretta e le nuove lingue sono sperimentali e possono danneggiare il salvataggio. Usa una copia di prova. Costi, registrazione, formazione e tattiche non vengono gestiti. Entrambe le operazioni cancellano la cronologia di annullamento. Alcuni dettagli tecnici restano in cinese.
+
+### Compilazione con .NET 11 SDK
+
+```powershell
+dotnet build Fm2027.slnx -c Release
+dotnet run --project FmEditor -c Release
+dotnet publish FmEditor -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=None -o release
+```
+
+---
+
+## Español
+
+**v1.2.2** · [Historial de versiones](CHANGELOG.md#español) · [Releases](https://github.com/joinevans/Football-Manager-2027-Editor/releases)
+
+Editor de Football Manager 2027 para Windows desarrollado por la comunidad. Abre un archivo local o conecta con una partida individual en curso. Haz una copia de seguridad antes de editar.
+
+### Primeros pasos
+
+Instala [.NET 11 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) para Windows x64. Descarga el ejecutable desde Assets y ábrelo. A partir de la versión 1.2.2, pulsa el globo de la barra superior y elige Español. La selección se guarda en el equipo sin cambiar nombres ni moneda.
+
+### Edición local
+
+Abre un archivo .fm o arrástralo a la ventana. Elige Jugadores, Personal o Mi DT. Busca por nombre, club, cargo o ID. Confirma con Intro o cancela con Esc. Revisa los cambios y usa Guardar como con un nombre nuevo. Carga la copia en FM y avanza un día.
+
+Basta que una posición seleccionada alcance el mínimo (15 de forma predeterminada). Se aplican todos los límites de edad, CA y PA. Filtra el personal por área y cargo. Los atributos van de 1 a 20 y la CA y PA de 1 a 200. Los ajustes locales son estimaciones. Si CA supera PA no se puede guardar.
+
+Puedes editar fechas de contrato, sueldo, idiomas conocidos, personalidad y preferencias de cargo. Pasa el cursor sobre el sueldo para ver el importe completo. Se convierte a libras enteras. Algunos contratos son de solo lectura.
+
+### Edición en vivo
+
+FM 27.2.1+2536568 · Steam Windows 27314995 · Game Pass Windows 0.9.2701.0
+
+Carga la partida individual y pausa el juego. En Editor en vivo, haz doble clic en el proceso correcto. Comprueba la fecha, el club y el entrenador. Los cambios son inmediatos. Guarda una copia dentro de FM. Desconectar no deshace los cambios. Al cambiar de día se actualiza la lista y se borra el historial de deshacer.
+
+> [!WARNING]
+> Los traspasos en vivo y la incorporación de idiomas son experimentales y pueden dañar la partida. Usa una copia de prueba. No se gestionan costes, inscripción, alineaciones ni tácticas. Ambas operaciones borran el historial de deshacer. Algunos detalles técnicos aparecen en chino.
+
+### Compilación con el SDK de .NET 11
+
+```powershell
+dotnet build Fm2027.slnx -c Release
+dotnet run --project FmEditor -c Release
+dotnet publish FmEditor -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=None -o release
+```

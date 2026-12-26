@@ -64,6 +64,24 @@ internal static class LiveView
         }
         Call("Attach", session, null);
         View("read");
+        var primary = session.People.Single(p => p.Id == 10001);
+        var snapshot = Career.Fields(primary).Select(x => session.Value(primary, x)).ToArray();
+        foreach (int lang in Enumerable.Range(1, 7).Append(0))
+        {
+            w.SetLanguage(lang);
+            View("language-" + I18n.Codes[lang], 1040, 740);
+            var nav = (Panel)w.FindName("Navigation");
+            Check((string)((Button)nav.Children[0]).Content == I18n.Catalog["球员"][lang] &&
+                (string)Button("Save").Content == I18n.Catalog["保存说明"][lang] &&
+                (string)Button("Undo").Content == I18n.Catalog["撤销"][lang] &&
+                fields.Keys.Any(k => MainWindow.FieldLabel(k) == I18n.Catalog["射门"][lang]), "language controls " + I18n.Codes[lang]);
+            Check(snapshot.SequenceEqual(Career.Fields(primary).Select(x => session.Value(primary, x))) &&
+                session.History.Count == 0 && list.Items.Count == 2, "language leaves game data intact " + I18n.Codes[lang]);
+            var filters = new PlayerFilterDialog(PlayerFilter.Empty, _ => 2);
+            Check(((Button)filters.FindName("Apply")).Content as string == I18n.Catalog["应用筛选"][lang] &&
+                ((Panel)filters.FindName("Positions")).Children.Count == 15, "filter language " + I18n.Codes[lang]);
+            filters.Close();
+        }
         Check(list.Items.Count == 2 && fields.Single(x => x.Key.Name == "射门").Value.IsTabStop && w.FindName("TrialButton") == null, "direct editing on connect");
         Check(Button("OpenButton").Visibility == Visibility.Collapsed && (string)Button("Save").Content == "保存说明" && !w.AllowDrop, "offline actions hidden");
         Check(fields.Count == 53, "all core attributes on one page");
@@ -124,11 +142,26 @@ internal static class LiveView
         Check(list.Items.Count == 3 && RowAge() == 45, "staff including coach and age");
         ((ComboBox)w.FindName("Department")).SelectedValue = StaffDirectory.Medical;
         Check(list.Items.Count == 1 && fields.Keys.Any(f => f.Name == "理疗"), "medical filter");
+        foreach (int index in Enumerable.Range(1, 7).Append(0))
+        {
+            w.SetLanguage(index);
+            var department = (MainWindow.Choice)((ComboBox)w.FindName("Department")).SelectedItem;
+            Check(department.DisplayLabel == I18n.Catalog[StaffDirectory.Medical][index] && list.Items.Count == 1 &&
+                fields.Keys.Any(field => field.Name == "理疗"), "staff filter preserved " + I18n.Codes[index]);
+        }
         Call("Switch", Role.Manager, null);
         var f = fields.Keys.Single(x => x.Name == "战术");
         Check(fields[f].IsTabStop && fields[f].Text == "14", "tactical editing available");
         session.Apply(session.Manager!, f, 20);
         Call("Draw");
+        int historySize = session.History.Count;
+        w.SetLanguage(3);
+        Check(fields[f].Text == "20" && Button("Undo").IsEnabled && session.History.Count == historySize, "switch keeps live history");
+        var localizedLog = ((TextBlock)w.FindName("Status")).Text;
+        Check(localizedLog.Contains("Taktik") && localizedLog.Contains(session.Manager!.Name) &&
+            localizedLog.Contains("Geprüft"), "localized log keeps person name");
+        View("manager-de");
+        w.SetLanguage(0);
         View("manager");
         Check(fields[f].Text == "20" && Button("Undo").IsEnabled && Button("Changes").IsEnabled, "verified history");
         session.Undo();

@@ -111,13 +111,13 @@
       <Path Data="{Binding Shape}" Width="15" Height="15" Stretch="Uniform" Stroke="{Binding Accent}" StrokeThickness="1.55" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
      </Border>
      <StackPanel VerticalAlignment="Center">
-      <TextBlock Text="{Binding Label}" FontWeight="SemiBold" FontSize="13"/>
-      <TextBlock x:Name="Extra" Style="{StaticResource Caption}" Text="{Binding Description}" Margin="0,3,0,0"/>
+      <TextBlock Text="{Binding DisplayLabel}" FontWeight="SemiBold" FontSize="13"/>
+      <TextBlock x:Name="Extra" Style="{StaticResource Caption}" Text="{Binding DisplayDescription}" Margin="0,3,0,0"/>
      </StackPanel>
     </DockPanel>
    </Border>
    <ControlTemplate.Triggers>
-    <DataTrigger Binding="{Binding Description}" Value="{x:Null}"><Setter TargetName="Extra" Property="Visibility" Value="Collapsed"/></DataTrigger>
+    <DataTrigger Binding="{Binding DisplayDescription}" Value="{x:Null}"><Setter TargetName="Extra" Property="Visibility" Value="Collapsed"/></DataTrigger>
     <Trigger Property="IsSelected" Value="True">
      <Setter TargetName="Surface" Property="Background" Value="#E3F7F0"/>
      <Setter Property="Foreground" Value="#006D5A"/><Setter TargetName="Check" Property="Opacity" Value="1"/>
@@ -131,7 +131,7 @@
   <Setter Property="Height" Value="36"/><Setter Property="MaxDropDownHeight" Value="380"/>
   <Setter Property="Foreground" Value="{StaticResource Ink}"/><Setter Property="Background" Value="White"/>
   <Setter Property="BorderBrush" Value="#D3DFE9"/><Setter Property="ItemContainerStyle" Value="{StaticResource MenuEntry}"/>
-  <Setter Property="TextSearch.TextPath" Value="Label"/>
+  <Setter Property="TextSearch.TextPath" Value="DisplayLabel"/>
   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ComboBox">
    <Grid SnapsToDevicePixels="True">
     <ToggleButton x:Name="Toggle" IsChecked="{Binding IsDropDownOpen,Mode=TwoWay,RelativeSource={RelativeSource TemplatedParent}}" ClickMode="Press" Focusable="False" Cursor="Hand" Foreground="{TemplateBinding Foreground}" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}">
@@ -141,7 +141,7 @@
      <DockPanel DataContext="{Binding SelectedItem,RelativeSource={RelativeSource TemplatedParent}}">
       <Path x:Name="Chevron" DockPanel.Dock="Right" Data="M1,2 L5,6 9,2" Stroke="#557085" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" VerticalAlignment="Center" Margin="6,0,0,0" RenderTransformOrigin=".5,.5"/>
       <Path DockPanel.Dock="Left" Data="{Binding Shape}" Width="16" Height="16" Stretch="Uniform" Stroke="{Binding Accent}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" VerticalAlignment="Center" Margin="0,0,8,0"/>
-      <TextBlock Text="{Binding Label}" FontSize="{TemplateBinding FontSize}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+      <TextBlock Text="{Binding DisplayLabel}" FontSize="{TemplateBinding FontSize}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
      </DockPanel>
     </ToggleButton>
     <Popup x:Name="PART_Popup" PlacementTarget="{Binding ElementName=Toggle}" Placement="Bottom" AllowsTransparency="True" PopupAnimation="Fade" IsOpen="{Binding IsDropDownOpen,RelativeSource={RelativeSource TemplatedParent}}" Focusable="False" HorizontalOffset="-9" VerticalOffset="-3">

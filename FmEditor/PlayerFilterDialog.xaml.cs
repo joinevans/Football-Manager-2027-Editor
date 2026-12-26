@@ -38,10 +38,10 @@ internal sealed record PlayerFilter(Field[] Positions, int Skill = 15, Bounds Ag
         var parts = new List<string>();
         if (Positions.Length != 0)
         {
-            string names = compact && Positions.Length > 3 ? $"{Positions.Length} 个位置" : string.Join("、", Positions.Select(f => f.Name));
+            string names = compact && Positions.Length > 3 ? $"{Positions.Length} {T("位置")}" : string.Join("、", Positions.Select(f => T(f.Name)));
             parts.Add(names + $" ≥{Skill}");
         }
-        if (Age != default) parts.Add(compact ? Age.ToString().TrimStart() + "岁" : "年龄" + Age);
+        if (Age != default) parts.Add(compact ? Age.ToString().TrimStart() + (Chinese ? "岁" : " " + T("岁")) : T("年龄") + Age);
         if (CA != default) parts.Add("CA" + CA);
         if (PA != default) parts.Add("PA" + PA);
         if (compact && Positions.Length > 0 && parts.Count > 1)
@@ -57,9 +57,10 @@ public partial class PlayerFilterDialog : Window
     internal PlayerFilterDialog(PlayerFilter initial, Func<PlayerFilter, int> count)
     {
         InitializeComponent();
+        Title = "FM27   " + T("球员筛选");
         this.count = count;
         foreach (var f in Career.PlayerPositions)
-            Positions.Children.Add(new ToggleButton { Content = f.Name, Tag = f });
+            Positions.Children.Add(new ToggleButton { Content = T(f.Name), Tag = f });
         Fill(initial);
         foreach (var toggle in Positions.Children.OfType<ToggleButton>()) toggle.Click += (_, _) => UpdatePreview();
         foreach (var box in new[] { Skill, MinAge, MaxAge, MinCA, MaxCA, MinPA, MaxPA })
@@ -88,10 +89,10 @@ public partial class PlayerFilterDialog : Window
             string text = box.Text.Trim();
             if (text.Length == 0) return null;
             if (int.TryParse(text, out var n) && n >= min && n <= max) return n;
-            throw new FormatException($"{name}请填写 {min}–{max} 的整数，或留空。");
+            throw new FormatException(!Chinese ? $"{T(name)} · {T("范围无效")} ({min}–{max})" : $"{name}请填写 {min}–{max} 的整数，或留空。");
         }
         var bounds = new Bounds(Parse(low), Parse(high));
-        if (bounds.Min > bounds.Max) throw new FormatException($"{name}的最低值不能高于最高值。");
+        if (bounds.Min > bounds.Max) throw new FormatException(!Chinese ? $"{T(name)} · {T("最低")} > {T("最高")}" : $"{name}的最低值不能高于最高值。");
         return bounds;
     }
     void UpdatePreview()
@@ -102,13 +103,13 @@ public partial class PlayerFilterDialog : Window
         {
             if (!int.TryParse(Skill.Text, out int level) || level is < 2 or > 20)
             {
-                if (positions.Length > 0) throw new FormatException("最低熟练度请填写 2–20 的整数。");
+                if (positions.Length > 0) throw new FormatException(!Chinese ? T("最低熟练度") + " 2–20" : "最低熟练度请填写 2–20 的整数。");
                 level = 15;
             }
             Result = new(positions, level, Read("年龄", MinAge, MaxAge, 0, 120),
                 Read("CA", MinCA, MaxCA, 1, 200), Read("PA", MinPA, MaxPA, 1, 200));
-            Preview.Text = $"符合条件  {count(Result):N0} 人";
-            Hint.Text = "已计入关键词和本队条件。范围包含两端，未选位置时不限。";
+            Preview.Text = !Chinese ? $"{T("符合条件")}  {count(Result):N0}" : $"符合条件  {count(Result):N0} 人";
+            Hint.Text = T("已计入关键词和本队条件。范围包含两端，未选位置时不限。");
             Hint.Foreground = (Brush)FindResource("Muted");
             Apply.IsEnabled = true;
         }
@@ -132,7 +133,7 @@ public partial class MainWindow
         bool active = playerFilter.Active;
         PlayerFilters.Visibility = ShowIf(role == Role.Player);
         RemovePlayerFilter.Visibility = ShowIf(active);
-        Criteria.Text = active ? playerFilter.Summary(true) : "位置多选、年龄、CA、PA";
+        Criteria.Text = active ? playerFilter.Summary(true) : T("位置多选、年龄、CA、PA");
         Criteria.ToolTip = active ? playerFilter.Summary() : Criteria.Text;
         Criteria.Foreground = (Brush)FindResource(active ? "Teal" : "Muted");
     }

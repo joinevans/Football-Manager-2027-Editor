@@ -10,10 +10,11 @@
   <DockPanel x:Name="Shell">
    <Border DockPanel.Dock="Top" Background="#102640" Padding="19,11,22,11">
     <DockPanel>
-     <Button x:Name="Save" DockPanel.Dock="Right" Style="{StaticResource Action}" Click="SaveClick" IsEnabled="False" Content="另存新档" Tag="&#xE792;" ToolTip="Ctrl + Shift + S"/>
-     <Button x:Name="ConnectButton" DockPanel.Dock="Right" Background="#173F48" BorderBrush="#38796E" Foreground="#78F2CE" Tag="&#xE968;" Click="OnlineClick" Content="在线编辑" Margin="0,0,10,0"/>
-     <Button x:Name="OpenButton" DockPanel.Dock="Right" Background="#223C56" BorderBrush="#405872" Foreground="White" Tag="&#xE8B7;" Click="OpenClick" Content="打开存档" Margin="0,0,10,0" ToolTip="Ctrl + O"/>
-     <Button x:Name="CurrencyButton" DockPanel.Dock="Right" Background="#223C56" BorderBrush="#405872" Foreground="White" Click="CurrencyClick" Margin="0,0,10,0" Padding="11,8" AutomationProperties.Name="货币设置"/>
+     <Button x:Name="Save" DockPanel.Dock="Right" Style="{StaticResource Action}" Click="SaveClick" IsEnabled="False" Content="{DynamicResource UI.另存新档}" Tag="&#xE792;" ToolTip="Ctrl + Shift + S"/>
+     <Button x:Name="ConnectButton" DockPanel.Dock="Right" Background="#173F48" BorderBrush="#38796E" Foreground="#78F2CE" Tag="&#xE968;" Click="OnlineClick" Content="{DynamicResource UI.在线编辑}" Margin="0,0,10,0"/>
+     <Button x:Name="OpenButton" DockPanel.Dock="Right" Background="#223C56" BorderBrush="#405872" Foreground="White" Tag="&#xE8B7;" Click="OpenClick" Content="{DynamicResource UI.打开存档}" Margin="0,0,10,0" ToolTip="Ctrl + O"/>
+     <Button x:Name="LanguageButton" DockPanel.Dock="Right" Click="LanguageClick" Tag="&#xE774;" Background="#223C56" BorderBrush="#405872" Foreground="White" Padding="9,7" Margin="0,0,8,0" AutomationProperties.Name="Language"/>
+     <Button x:Name="CurrencyButton" DockPanel.Dock="Right" Background="#223C56" BorderBrush="#405872" Foreground="White" Click="CurrencyClick" Margin="0,0,10,0" Padding="11,8" AutomationProperties.Name="{DynamicResource UI.货币设置}"/>
      <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
       <Viewbox Width="37" Height="37">
        <Canvas Width="40" Height="40">
@@ -24,7 +25,7 @@
        </Canvas>
       </Viewbox>
       <TextBlock FontFamily="Segoe UI Black" FontStyle="Italic" FontSize="25" Foreground="White" Margin="6,0,0,2" Text="FM"><Run Foreground="#48E0BC" Text="27"/></TextBlock>
-      <TextBlock x:Name="ModeTitle" Foreground="White" FontWeight="SemiBold" FontSize="16" Text="存档编辑器" Margin="12,0,22,0" VerticalAlignment="Center"/>
+      <TextBlock x:Name="ModeTitle" Foreground="White" FontWeight="SemiBold" FontSize="16" Text="{DynamicResource UI.存档编辑器}" Margin="10,0,12,0" MaxWidth="202" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
       <Border Background="#39546D" Width="1" Height="22" Margin="0,0,20,0"/>
      </StackPanel>
      <TextBlock x:Name="FileInfo" TextTrimming="CharacterEllipsis" Foreground="#CBDBEA" FontSize="13" VerticalAlignment="Center" Margin="0,0,12,0"/>
@@ -33,9 +34,9 @@
    <Border DockPanel.Dock="Bottom" Padding="20,8" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0">
     <DockPanel>
      <TextBlock x:Name="Version" DockPanel.Dock="Right" Style="{StaticResource Caption}" Text="Windows   /   FM 27.2.1"/>
-     <Button x:Name="LastLog" DockPanel.Dock="Right" Padding="6,0" Margin="8,0" FontSize="12" Content="上次修改记录" Visibility="Collapsed" Click="LastLogClick"/>
+     <Button x:Name="LastLog" DockPanel.Dock="Right" Padding="6,0" Margin="8,0" FontSize="12" Content="{DynamicResource UI.上次修改记录}" Visibility="Collapsed" Click="LastLogClick"/>
      <TextBlock x:Name="StateIcon" Text="&#xE73E;" Style="{StaticResource Icon}" Margin="0,0,8,0" Foreground="{StaticResource Teal}" FontSize="12"/>
-     <TextBlock x:Name="Status" FontSize="12" Foreground="{StaticResource Teal}" Text="本地编辑    ·    始终保留原始存档" TextTrimming="CharacterEllipsis"/>
+     <TextBlock x:Name="Status" FontSize="12" Foreground="{StaticResource Teal}" Text="{DynamicResource UI.本地编辑____·____始终保留原始存档}" TextTrimming="CharacterEllipsis"/>
     </DockPanel>
    </Border>
    <Grid>
@@ -52,15 +53,15 @@
         </Viewbox>
         <StackPanel VerticalAlignment="Center">
          <TextBlock Text="FOOTBALL MANAGER   /   27" FontFamily="Segoe UI" FontSize="12" FontWeight="Bold" Foreground="#52DFBD"/>
-         <TextBlock Text="选择生涯存档" FontWeight="Bold" FontSize="26" Margin="0,6,0,7" Foreground="White"/>
-         <TextBlock Text="拖入 .fm 文件，或从本机打开。修改将另存为新档。" FontSize="13" Foreground="#D0DFE9"/>
+         <TextBlock TextWrapping="Wrap" MaxWidth="395" HorizontalAlignment="Left" Text="{DynamicResource UI.选择生涯存档}" FontWeight="Bold" FontSize="26" Margin="0,6,0,7" Foreground="White"/>
+         <TextBlock TextWrapping="Wrap" MaxWidth="395" HorizontalAlignment="Left" Text="{DynamicResource UI.拖入_.fm_文件，或从本机打开。修改将另存为新档。}" FontSize="13" Foreground="#D0DFE9"/>
         </StackPanel>
        </Grid>
       </Border>
       <StackPanel Margin="28,23,28,26">
-       <Button Background="#007C69" Foreground="White" BorderBrush="#007C69" Content="浏览本地存档" Tag="&#xE8B7;" Click="OpenClick" Padding="0,12"/>
-       <Button Content="在线编辑　连接正在运行的 FM27" Tag="&#xE968;" Click="OnlineClick" Padding="0,10" Margin="0,8,0,0" Foreground="#007768" BorderBrush="#C2E3DC" Background="#F1FBF8"/>
-       <TextBlock x:Name="LocalTitle" Text="项目目录中的存档" FontWeight="SemiBold" Margin="0,20,0,6" Visibility="Collapsed"/>
+       <Button Background="#007C69" Foreground="White" BorderBrush="#007C69" Content="{DynamicResource UI.浏览本地存档}" Tag="&#xE8B7;" Click="OpenClick" Padding="0,12"/>
+       <Button Content="{DynamicResource UI.在线编辑　连接正在运行的_FM27}" Tag="&#xE968;" Click="OnlineClick" Padding="0,10" Margin="0,8,0,0" Foreground="#007768" BorderBrush="#C2E3DC" Background="#F1FBF8"/>
+       <TextBlock x:Name="LocalTitle" Text="{DynamicResource UI.项目目录中的存档}" FontWeight="SemiBold" Margin="0,20,0,6" Visibility="Collapsed"/>
        <StackPanel x:Name="LocalFiles"/>
       </StackPanel>
      </StackPanel>
@@ -83,34 +84,34 @@
          <DockPanel>
           <TextBlock Style="{StaticResource Icon}" Foreground="{StaticResource Muted}" Text="&#xE721;" Margin="0,0,8,0"/>
           <TextBlock x:Name="Shortcut" DockPanel.Dock="Right" Style="{StaticResource Caption}" Text="Ctrl F"/>
-          <Button x:Name="Clear" DockPanel.Dock="Right" Tag="&#xE711;" Padding="3,0,0,0" Visibility="Collapsed" BorderBrush="Transparent" ToolTip="清空搜索" Click="ClearSearch"/>
+          <Button x:Name="Clear" DockPanel.Dock="Right" Tag="&#xE711;" Padding="3,0,0,0" Visibility="Collapsed" BorderBrush="Transparent" ToolTip="{DynamicResource UI.清空搜索}" Click="ClearSearch"/>
           <Grid>
-           <TextBlock x:Name="Hint" Text="搜索姓名、球队、岗位或 ID" FontSize="13" Foreground="{StaticResource Muted}" IsHitTestVisible="False" Margin="2,0" VerticalAlignment="Center"/>
+           <TextBlock x:Name="Hint" Text="{DynamicResource UI.搜索姓名、球队、岗位或_ID}" FontSize="13" Foreground="{StaticResource Muted}" IsHitTestVisible="False" Margin="2,0" VerticalAlignment="Center"/>
            <TextBox x:Name="Search" Background="Transparent" BorderThickness="0" TextChanged="SearchChanged" ToolTip="Ctrl + F" VerticalContentAlignment="Center"/>
           </Grid>
          </DockPanel>
         </Border>
         <DockPanel x:Name="PlayerFilters" Margin="0,0,0,10">
-         <Button Content="筛选" Tag="&#xE71C;" Click="PlayerFilterClick" Background="#F1FAF8" Foreground="#007762" BorderBrush="#BDE5DC" Padding="10,6" ToolTip="筛选球员位置、年龄、CA 和 PA"/>
-         <Button x:Name="RemovePlayerFilter" DockPanel.Dock="Right" Tag="&#xE711;" ToolTip="清除球员筛选" AutomationProperties.Name="清除球员筛选" Click="RemovePlayerFilterClick" Padding="5,3,0,3" BorderBrush="Transparent" Visibility="Collapsed"/>
+         <Button Content="{DynamicResource UI.筛选}" Tag="&#xE71C;" Click="PlayerFilterClick" Background="#F1FAF8" Foreground="#007762" BorderBrush="#BDE5DC" Padding="10,6" ToolTip="{DynamicResource UI.筛选球员位置、年龄、CA_和_PA}"/>
+         <Button x:Name="RemovePlayerFilter" DockPanel.Dock="Right" Tag="&#xE711;" ToolTip="{DynamicResource UI.清除球员筛选}" AutomationProperties.Name="{DynamicResource UI.清除球员筛选}" Click="RemovePlayerFilterClick" Padding="5,3,0,3" BorderBrush="Transparent" Visibility="Collapsed"/>
          <TextBlock x:Name="Criteria" Style="{StaticResource Caption}" Margin="8,0,0,0" TextWrapping="Wrap" TextTrimming="None"/>
         </DockPanel>
         <Grid x:Name="StaffFilters" Visibility="Collapsed" Margin="0,0,0,11">
          <Grid.ColumnDefinitions><ColumnDefinition Width="44*"/><ColumnDefinition Width="8"/><ColumnDefinition Width="56*"/></Grid.ColumnDefinitions>
-         <ComboBox x:Name="Department" SelectionChanged="DepartmentChanged" ToolTip="先选择职员团队" AutomationProperties.Name="团队"/>
-         <ComboBox Grid.Column="2" x:Name="Job" FontSize="12" SelectionChanged="JobChanged" ToolTip="再选择具体岗位" AutomationProperties.Name="岗位"/>
+         <ComboBox x:Name="Department" SelectionChanged="DepartmentChanged" ToolTip="{DynamicResource UI.先选择职员团队}" AutomationProperties.Name="{DynamicResource UI.团队}"/>
+         <ComboBox Grid.Column="2" x:Name="Job" FontSize="12" SelectionChanged="JobChanged" ToolTip="{DynamicResource UI.再选择具体岗位}" AutomationProperties.Name="{DynamicResource UI.岗位}"/>
         </Grid>
         <DockPanel Margin="2,0,1,9">
-         <CheckBox x:Name="Mine" DockPanel.Dock="Right" Content="仅看本队" VerticalContentAlignment="Center" Click="FilterClick"/>
+         <CheckBox x:Name="Mine" DockPanel.Dock="Right" Content="{DynamicResource UI.仅看本队}" VerticalContentAlignment="Center" Click="FilterClick"/>
          <TextBlock Style="{StaticResource Caption}" x:Name="Count"/>
         </DockPanel>
        </StackPanel>
        <Border DockPanel.Dock="Top" Background="#F5F8FB" BorderBrush="#E7EDF3" BorderThickness="0,1" Padding="20,2,31,2" Margin="0,0,0,4">
         <DockPanel>
-         <Button DockPanel.Dock="Right" x:Name="SortPA" Width="36" Style="{StaticResource Column}" Content="PA" Click="SortClick" ToolTip="按潜力排序"/>
-         <Button DockPanel.Dock="Right" x:Name="SortCA" Width="36" Style="{StaticResource Column}" Content="CA" Click="SortClick" ToolTip="按当前能力排序"/>
-         <Button DockPanel.Dock="Right" x:Name="SortAge" Style="{StaticResource Column}" Content="Age" Click="SortClick" ToolTip="按游戏日期计算年龄，点击排序"/>
-         <TextBlock x:Name="RosterTitle" Text="姓名 / 位置" Style="{StaticResource Caption}"/>
+         <Button DockPanel.Dock="Right" x:Name="SortPA" Width="36" Style="{StaticResource Column}" Content="PA" Click="SortClick" ToolTip="{DynamicResource UI.按潜力排序}"/>
+         <Button DockPanel.Dock="Right" x:Name="SortCA" Width="36" Style="{StaticResource Column}" Content="CA" Click="SortClick" ToolTip="{DynamicResource UI.按当前能力排序}"/>
+         <Button DockPanel.Dock="Right" x:Name="SortAge" Style="{StaticResource Column}" Content="Age" Click="SortClick" ToolTip="{DynamicResource UI.按游戏日期计算年龄，点击排序}"/>
+         <TextBlock x:Name="RosterTitle" Text="{DynamicResource UI.姓名_/_位置}" Style="{StaticResource Caption}"/>
         </DockPanel>
        </Border>
        <ListBox x:Name="Roster" FontSize="13" BorderThickness="0" ScrollViewer.VerticalScrollBarVisibility="Visible" ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingStackPanel.VirtualizationMode="Recycling" SelectionChanged="SelectPerson">
@@ -136,20 +137,20 @@
      </Border>
      <DockPanel Grid.Column="1" Margin="18,16,18,14">
       <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
-       <Button x:Name="Changes" DockPanel.Dock="Right" Click="ReviewClick" Tag="&#xE9D5;" Content="查看变更" Foreground="#007762" Background="#F1FAF8" BorderBrush="#BBDCD6"/>
+       <Button x:Name="Changes" DockPanel.Dock="Right" Click="ReviewClick" Tag="&#xE9D5;" Content="{DynamicResource UI.查看变更}" Foreground="#007762" Background="#F1FAF8" BorderBrush="#BBDCD6"/>
        <StackPanel Orientation="Horizontal">
-        <Button x:Name="Undo" Content="撤销" Tag="&#xE7A7;" Click="UndoClick" ToolTip="Ctrl + Z"/>
-        <Button x:Name="Redo" Content="重做" Tag="&#xE7A6;" Margin="7,0" Click="RedoClick" ToolTip="Ctrl + Y"/>
-        <Button x:Name="LiveRefresh" Visibility="Collapsed" Content="刷新人物" Tag="&#xE72C;" Click="RefreshLiveClick" ToolTip="立即读取当前人物。游戏日期变化时将自动刷新名单。"/>
-        <Button x:Name="Reset" Content="还原当前人物" Tag="&#xE72C;" Click="ResetClick"/>
+        <Button x:Name="Undo" Content="{DynamicResource UI.撤销}" Tag="&#xE7A7;" Click="UndoClick" ToolTip="Ctrl + Z"/>
+        <Button x:Name="Redo" Content="{DynamicResource UI.重做}" Tag="&#xE7A6;" Margin="7,0" Click="RedoClick" ToolTip="Ctrl + Y"/>
+        <Button x:Name="LiveRefresh" Visibility="Collapsed" Content="{DynamicResource UI.刷新人物}" Tag="&#xE72C;" Click="RefreshLiveClick" ToolTip="{DynamicResource UI.立即读取当前人物。游戏日期变化时将自动刷新名单。}"/>
+        <Button x:Name="Reset" Content="{DynamicResource UI.还原当前人物}" Tag="&#xE72C;" Click="ResetClick"/>
        </StackPanel>
       </DockPanel>
       <UniformGrid x:Name="StaffSummary" DockPanel.Dock="Top" Columns="3" Rows="1" Visibility="Collapsed" Margin="-4,0,-4,10"/>
       <Grid>
        <StackPanel x:Name="Empty" HorizontalAlignment="Center" VerticalAlignment="Center">
         <TextBlock Style="{StaticResource Icon}" FontSize="28" Text="&#xE721;" Foreground="#7994A8"/>
-        <TextBlock x:Name="EmptyMessage" Margin="0,12" Text="未找到匹配记录" HorizontalAlignment="Center" Foreground="{StaticResource Muted}"/>
-        <Button Content="清除筛选" Tag="&#xE72C;" HorizontalAlignment="Center" Click="ClearFilters"/>
+        <TextBlock x:Name="EmptyMessage" Margin="0,12" Text="{DynamicResource UI.未找到匹配记录}" HorizontalAlignment="Center" Foreground="{StaticResource Muted}"/>
+        <Button Content="{DynamicResource UI.清除筛选}" Tag="&#xE72C;" HorizontalAlignment="Center" Click="ClearFilters"/>
        </StackPanel>
        <DockPanel x:Name="Details">
         <Border Style="{StaticResource Card}" DockPanel.Dock="Top" Padding="18,14">
@@ -173,9 +174,9 @@
            <DockPanel x:Name="LiveBar" Visibility="Collapsed" VerticalAlignment="Center">
             <TextBlock x:Name="LiveHint" Style="{StaticResource Caption}" TextWrapping="Wrap"/>
            </DockPanel>
-           <TextBlock x:Name="ModeLabel" Text="能力联动" FontSize="13" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-           <ComboBox x:Name="Mode" Width="246" Height="34" HorizontalAlignment="Left" AutomationProperties.Name="能力联动"
-            ToolTip="根据原档中同位置或同岗位数据估算，修改位置或直接输入 CA / PA 不触发联动。"/>
+           <TextBlock x:Name="ModeLabel" Text="{DynamicResource UI.能力联动}" FontSize="13" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+           <ComboBox x:Name="Mode" Width="256" Height="34" HorizontalAlignment="Left" AutomationProperties.Name="{DynamicResource UI.能力联动}"
+            ToolTip="{DynamicResource UI.根据原档中同位置或同岗位数据估算，修改位置或直接输入_CA_/_PA_不触发联动。}"/>
           </DockPanel>
           <TextBlock x:Name="Estimate" FontSize="12" Foreground="{StaticResource Teal}" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,8,0,0"/>
          </StackPanel>
@@ -209,7 +210,7 @@
   </DockPanel>
   <Border x:Name="Busy" Background="#EFF1F4F8" Visibility="Collapsed">
    <StackPanel Width="360" VerticalAlignment="Center"><TextBlock x:Name="Progress" FontWeight="Bold" FontSize="16" HorizontalAlignment="Center"/><ProgressBar Height="5" Margin="0,16" IsIndeterminate="True" Foreground="#008476"/>
-    <Button x:Name="CancelConnect" Content="取消连接" Click="CancelConnectClick" HorizontalAlignment="Center" Visibility="Collapsed"/>
+    <Button x:Name="CancelConnect" Content="{DynamicResource UI.取消连接}" Click="CancelConnectClick" HorizontalAlignment="Center" Visibility="Collapsed"/>
    </StackPanel>
   </Border>
  </Grid>

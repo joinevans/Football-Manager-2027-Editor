@@ -21,10 +21,12 @@ public partial class MainWindow
     const string StarIcon = "M12,1 L15,8 23,9 17,14 19,22 12,18 5,22 7,14 1,9 9,8 Z";
     public record Choice(string Label, string Shape, string Accent, string Tint, int? Total = null, string? Description = null)
     {
+        public string DisplayLabel { get; } = T(Label);
+        public string? DisplayDescription { get; } = Description == null ? null : T(Description);
         public string CountLabel => Total?.ToString("N0") ?? "";
-        public override string ToString() => Label;
+        public override string ToString() => DisplayLabel;
     }
-    static readonly Choice[] Modes = [
+    static Choice[] Modes => [
         new("估算 CA，PA 同幅调整","M3,18 L10,11 14,15 22,5 M15,5 H22 V12","#007D69","#DBF6EE",Description:"尽量保留原有成长空间，最高为 200"),
         new("估算 CA，必要时提高 PA","M12,21 V3 M4,11 L12,3 20,11 M3,21 H21","#6352B4","#F0EDFC",Description:"仅在 CA 超过原有 PA 时提高上限"),
         new("手动修改 CA / PA","M3,15 L16,2 22,8 9,21 2,22 Z M13,5 L19,11","#466686","#E6EFF7",Description:"编辑属性时保持能力值不变")
@@ -97,7 +99,7 @@ public partial class MainWindow
                 Background = selected ? ColorOf(choice.Tint) : Brushes.White,
                 BorderBrush = selected ? ColorOf(choice.Accent) : ColorOf("#DBE4ED"),
                 HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                ToolTip = selected ? "返回三大团队" : "筛选" + group
+                ToolTip = selected ? T("返回三大团队") : T("筛选") + " " + T(group)
             };
             var dock = new DockPanel();
             var num = new TextBlock
@@ -124,7 +126,7 @@ public partial class MainWindow
                 Stretch = Stretch.Uniform,
                 Margin = new Thickness(0, 0, 9, 0)
             });
-            dock.Children.Add(new TextBlock { Text = group, VerticalAlignment = VerticalAlignment.Center });
+            dock.Children.Add(new TextBlock { Text = T(group), TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center });
             button.Content = dock;
             button.Click += (_, _) => Department.SelectedValue = selected ? Main : group;
             StaffSummary.Children.Add(button);
@@ -200,24 +202,24 @@ public partial class MainWindow
     {
         int? age = career!.Age(p);
         string state = p.Pending ? "待确认合同" : p.Role == Role.Player ? "" : p.Department;
-        Subtitle.Text = string.Join("   /   ", new[] { state, career.Position(p), TeamName(p), age.HasValue ? $"{age} 岁" : "" }.Where(x => x.Length > 0));
+        Subtitle.Text = string.Join("   /   ", new[] { T(state), PositionText(career.Position(p)), TeamName(p), age.HasValue ? $"{age} {T("岁")}" : "" }.Where(x => x.Length > 0));
         Subtitle.ToolTip = Subtitle.Text;
         Identity.Text = "ID  " + p.Id;
-        Contract.Text = career!.ContractDate(p, true) is { } expiry ? $"合同至 {expiry:yyyy-MM-dd}" :
-            p.Birthday is { } dob ? $"出生于 {dob:yyyy-MM-dd}" : "";
+        Contract.Text = career!.ContractDate(p, true) is { } expiry ? $"{T("合同至")} {expiry:yyyy-MM-dd}" :
+            p.Birthday is { } dob ? $"{T("出生于")} {dob:yyyy-MM-dd}" : "";
     }
     void ShowEmployment(Person p)
     {
         Employment.Visibility = ShowIf(section == "岗位重点");
         if (section != "岗位重点") return;
         var details = new List<string>();
-        if (p.Pending) details.Add("待确认合同");
-        if (career!.ContractDate(p, false) is { } joined) details.Add($"到任  {joined:yyyy-MM-dd}");
-        if (career!.ContractDate(p, true) is { } expiry) details.Add($"合同到期  {expiry:yyyy-MM-dd}");
+        if (p.Pending) details.Add(T("待确认合同"));
+        if (career!.ContractDate(p, false) is { } joined) details.Add($"{T("到任")}  {joined:yyyy-MM-dd}");
+        if (career!.ContractDate(p, true) is { } expiry) details.Add($"{T("合同到期")}  {expiry:yyyy-MM-dd}");
         if (!p.Pending && career!.ContractDate(p, false) is { } from && career?.GameDate is { } today && today >= from)
         {
             int months = (today.Year - from.Year) * 12 + today.Month - from.Month - (today.Day < from.Day ? 1 : 0);
-            details.Add(months < 1 ? "任职不足 1 个月" : months < 12 ? $"已任职 {months} 个月" :
+            details.Add(!Chinese ? $"{months} {T("个月")}" : months < 1 ? "任职不足 1 个月" : months < 12 ? $"已任职 {months} 个月" :
                 $"已任职 {months / 12} 年" + (months % 12 > 0 ? $" {months % 12} 个月" : ""));
         }
         EmploymentText.Text = string.Join("     ·     ", details);
@@ -229,6 +231,9 @@ public partial class MainWindow
         var source = career!;
         void Fact(string label, string? value, Action? action = null, string? hint = null)
         {
+            if (label is "团队" or "岗位" or "合同识别" or "擅长位置" && value != null) value = PositionText(value);
+            label = T(label);
+            if (hint != null) hint = Diagnostic(hint);
             string text = string.IsNullOrWhiteSpace(value) ? "—" : value;
             var part = new StackPanel();
             var header = new DockPanel();
@@ -251,7 +256,7 @@ public partial class MainWindow
             }
             var button = new Button { Content = part, Padding = new Thickness(12, 11, 12, 11), Margin = new Thickness(4),
                 HorizontalContentAlignment = HorizontalAlignment.Stretch, Background = ColorOf("#F2FBF8"),
-                BorderBrush = ColorOf("#C5E9DF"), ToolTip = hint ?? "修改" + label };
+                BorderBrush = ColorOf("#C5E9DF"), ToolTip = hint ?? T("修改") + " " + label };
             System.Windows.Automation.AutomationProperties.SetName(button, label);
             button.Click += (_, _) => { if (p == person && source == career) action(); };
             Bio.Children.Add(button);

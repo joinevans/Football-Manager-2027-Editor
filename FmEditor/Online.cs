@@ -20,14 +20,14 @@ public partial class MainWindow
         if (working) return;
         if (Live != null)
         {
-            if (ConfirmDisconnect()) Disconnect("已断开游戏连接。已应用的修改不会自动恢复。");
+            if (ConfirmDisconnect()) Disconnect(T("已断开游戏连接。已应用的修改不会自动恢复。"));
             return;
         }
         CommitFocused();
         if (career is Career { Changes.Count: > 0 })
         {
-            var answer = MessageBox.Show(this, "离线存档有未保存的修改。是否先另存？\n选择“否”会在连接成功后放弃这些改动。",
-                "切换到在线编辑", MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.Cancel);
+            var answer = MessageBox.Show(this, !Chinese ? T("切换确认") : "离线存档有未保存的修改。是否先另存？\n选择“否”会在连接成功后放弃这些改动。",
+                T("切换到在线编辑"), MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.Cancel);
             if (answer == MessageBoxResult.Cancel) return;
             if (answer == MessageBoxResult.Yes)
             {
@@ -38,24 +38,24 @@ public partial class MainWindow
 
         using var cancel = new CancellationTokenSource();
         connecting = cancel;
-        SetBusy("正在查找 FM27…");
+        SetBusy(T("正在查找 FM27…"));
         try
         {
             var games = await Task.Run(GameInstance.Find);
             if (games.Count == 0)
             {
-                MessageBox.Show(this, "未检测到正在运行的 FM27（fm.exe）。请先在本机启动游戏，载入单人生涯并暂停日期推进，再点“在线编辑”。",
-                    "等待游戏启动", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(this, T("未检测到正在运行的 FM27（fm.exe）。请先在本机启动游戏，载入单人生涯并暂停日期推进，再点“在线编辑”。"),
+                    T("等待游戏启动"), MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
             var selected = LiveDialog.Choose(this, games);
             if (selected == null) return;
             CancelConnect.Visibility = Visibility.Visible;
-            Progress.Text = "正在核对版本和生涯…";
-            var progress = new Progress<string>(text => { if (connecting == cancel) Progress.Text = text; });
+            Progress.Text = T("正在核对版本和生涯…");
+            var progress = new Progress<string>(text => { if (connecting == cancel) Progress.Text = Chinese ? text : text.Replace("读取球员", T("球员")).Replace("读取职员", T("职员")); });
             var result = await Task.Run(() => LiveSession.Connect(selected, cancel.Token, progress));
             if (cancel.IsCancellationRequested) { result.Dispose(); return; }
-            Progress.Text = "正在显示人物名单…";
+            Progress.Text = T("正在显示人物名单…");
             try { Attach(result, null); }
             catch { result.Dispose(); Disconnect("无法初始化在线视图。"); throw; }
         }
@@ -78,11 +78,11 @@ public partial class MainWindow
         OpenButton.Visibility = Reset.Visibility = Mode.Visibility = ModeLabel.Visibility = ShowIf(!online);
         LiveBar.Visibility = LiveRefresh.Visibility = ShowIf(online);
         AllowDrop = !online;
-        ConnectButton.Content = online ? "断开游戏" : "在线编辑";
+        ConnectButton.Content = online ? T("断开游戏") : T("在线编辑");
         ConnectButton.Tag = online ? "\uE711" : "\uE968";
-        ModeTitle.Text = online ? "在线编辑" : "存档编辑器";
+        ModeTitle.Text = online ? T("在线编辑") : T("存档编辑器");
         Title = "FM27  " + ModeTitle.Text;
-        Save.Content = online ? "保存说明" : "另存新档";
+        Save.Content = online ? T("保存说明") : T("另存新档");
         Save.Tag = online ? "\uE946" : "\uE792";
         Save.IsEnabled = online;
         LastLog.Visibility = ShowIf(!online && previousLog != null);
@@ -95,15 +95,15 @@ public partial class MainWindow
 
     void UpdateLiveHeader(LiveSession session)
     {
-        FileInfo.Text = $"{session.Club}   /   {session.Manager?.Name ?? "未确认主教练"}   /   {session.GameDate:yyyy-MM-dd}";
-        FileInfo.ToolTip = $"{FileInfo.Text}\n{session.Version}   {session.Summary}";
-        Version.Text = $"FM 27.2.1   {session.Version}    ·    {session.Summary}";
-        Version.ToolTip = "已识别人数 / 名单槽位数。无有效生日、姓名或能力数据的记录不显示。";
+        FileInfo.Text = $"{session.Club}   /   {session.Manager?.Name ?? T("未确认主教练")}   /   {session.GameDate:yyyy-MM-dd}";
+        FileInfo.ToolTip = $"{FileInfo.Text}\n{session.Version}   {session.Summary.Replace("球员", T("球员")).Replace("职员", T("职员"))}";
+        Version.Text = $"FM 27.2.1   {session.Version}    ·    {session.Summary.Replace("球员", T("球员")).Replace("职员", T("职员"))}";
+        Version.ToolTip = !Chinese ? Version.Text : "已识别人数 / 名单槽位数。无有效生日、姓名或能力数据的记录不显示。";
     }
 
     bool ConfirmDisconnect() => Live is not { History.Count: > 0 } ||
-        MessageBox.Show(this, "断开后无法使用本次撤销记录。已写入的修改仍在游戏中，保存请在 FM 内另存。确定断开吗？",
-            "断开游戏", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
+        MessageBox.Show(this, T("断开后无法使用本次撤销记录。已写入的修改仍在游戏中，保存请在 FM 内另存。确定断开吗？"),
+            T("断开游戏"), MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
 
     async void PollGame(object? sender, EventArgs args) => await PollGameAsync();
 
@@ -113,14 +113,14 @@ public partial class MainWindow
         Undo.IsEnabled = Redo.IsEnabled = false;
         StateIcon.Text = "\uE72C";
         Status.Foreground = StateIcon.Foreground = ColorOf("#98530B");
-        Status.Text = LiveHint.Text = message;
+        Status.Text = LiveHint.Text = Chinese ? message : Diagnostic(message).Split('\n')[0];
         Status.ToolTip = message;
     }
 
     async Task PollGameAsync()
     {
         if (Live is not { } session || syncing != null || working) return;
-        if (!session.IsAlive) { Disconnect("游戏已退出。"); return; }
+        if (!session.IsAlive) { Disconnect(T("游戏已退出。")); return; }
         if (session.ReconnectReason != null) return;
         using var cancel = new CancellationTokenSource();
         syncing = cancel;
@@ -131,7 +131,7 @@ public partial class MainWindow
                 try { session.CheckSession(); return; }
                 catch (Exception) when (session.NeedsRefresh) { }
             }
-            Waiting("游戏正在更新，已暂停编辑。日期和名单稳定后自动刷新。");
+            Waiting(T("游戏正在更新，已暂停编辑。日期和名单稳定后自动刷新。"));
             var selected = (Roster.SelectedItem as Row)?.Item ?? person;
             double offset = Scroll.VerticalOffset;
             string oldPage = section;
@@ -152,7 +152,7 @@ public partial class MainWindow
             Workspace.IsEnabled = true;
             RefreshOnline(session);
             if (person != null && section == oldPage) Scroll.ScrollToVerticalOffset(offset);
-            Status.Text = $"{session.GameDate:yyyy-MM-dd}   已自动同步   ·   " +
+            Status.Text = !Chinese ? $"{session.GameDate:yyyy-MM-dd}   {T("已同步")}" : $"{session.GameDate:yyyy-MM-dd}   已自动同步   ·   " +
                 (session.WriteBlock ?? "保留修改记录，已重置撤销和重做");
             Status.ToolTip = Status.Text;
         }
@@ -160,7 +160,7 @@ public partial class MainWindow
         catch (Exception ex)
         {
             if (Live != session) return;
-            if (!session.IsAlive) Disconnect("游戏已退出。");
+            if (!session.IsAlive) Disconnect(T("游戏已退出。"));
             else if (session.NeedsRefresh) Waiting($"等待游戏稳定，稍后自动重试。{ex.Message}");
             else Waiting($"更新界面失败，请断开并重新连接。{ex.Message}");
         }
@@ -205,7 +205,7 @@ public partial class MainWindow
         catch (Exception ex)
         {
             if (!session.IsAlive) Disconnect(ex.Message);
-            else Waiting(session.ReconnectReason ?? "游戏正在更新，等待自动同步。");
+            else Waiting(session.ReconnectReason ?? T("游戏正在更新，等待自动同步。"));
             return false;
         }
     }
@@ -220,27 +220,27 @@ public partial class MainWindow
             try
             {
                 connecting = cancel;
-                CancelConnect.Content = "取消读取";
+                CancelConnect.Content = T("取消读取");
                 CancelConnect.Visibility = Visibility.Visible;
-                SetBusy(transfer ? "正在读取可转入的球队…" : "正在读取生涯语言库…");
+                SetBusy(transfer ? T("正在读取可转入的球队…") : T("正在读取生涯语言库…"));
                 options = await Task.Run(() => session.Options(target, transfer, cancel.Token), cancel.Token);
             }
             finally
             {
                 SetBusy(null);
-                CancelConnect.Content = "取消连接";
+                CancelConnect.Content = T("取消连接");
                 CancelConnect.Visibility = Visibility.Collapsed;
                 connecting = null;
             }
             if (cancel.IsCancellationRequested || Live != session || target != person) return;
             if (options.Count == 0) throw new InvalidOperationException(transfer ?
-                "未找到符合条件的目标球队。主教练、足球总监只可转入对应岗位空缺的球队。" : "未发现可添加的其他语言。");
-            var dialog = LiveDialog.PickerFor(this, transfer ? "选择目标球队" : "添加语言",
-                $"{target.Name}    ·    {options.Count:N0} 项    ·    输入名称或编号搜索",
-                transfer ? "只显示可识别的一线队。主教练、足球总监仅显示空缺岗位。下一步核对转会信息。" :
-                    "仅列出本生涯中已识别、此人尚未记录的语言。下一步设置熟练度。", "下一步",
-                q => options.Where(o => o.Name.Contains(q, StringComparison.OrdinalIgnoreCase) || o.Id.ToString() == q)
-                    .Select(o => new LiveDialog.Option(o.Id, o.Name + "     ·     " + o.Description)));
+                T("未找到符合条件的目标球队。主教练、足球总监只可转入对应岗位空缺的球队。") : T("未发现可添加的其他语言。"));
+            var dialog = LiveDialog.PickerFor(this, transfer ? T("选择目标球队") : T("添加语言"),
+                $"{target.Name}    ·    {options.Count:N0}    ·    {T("搜索或输入")}",
+                !Chinese ? T(transfer ? "转会目标" : "添加语言") : transfer ? "只显示可识别的一线队。主教练、足球总监仅显示空缺岗位。下一步核对转会信息。" :
+                    "仅列出本生涯中已识别、此人尚未记录的语言。下一步设置熟练度。", T("下一步"),
+                q => options.Where(o => (transfer ? o.Name : T(o.Name)).Contains(q, StringComparison.CurrentCultureIgnoreCase) || o.Id.ToString() == q)
+                    .Select(o => new LiveDialog.Option(o.Id, !Chinese ? (transfer ? o.Name : T(o.Name)) + "  ·  " + o.Id : o.Name + "     ·     " + o.Description)));
             var picked = dialog.Pick();
             if (picked == null || Live != session || target != person || !session.CanEdit) return;
             var selected = options.Single(o => o.Id == picked.Key);
@@ -257,7 +257,7 @@ public partial class MainWindow
                     Search.Text = target.Id.ToString();
                 }
                 finally { switching = false; }
-                Waiting("转会记录已回读，正在重新加载名单…");
+                Waiting(T("转会记录已回读，正在重新加载名单…"));
                 await PollGameAsync();
             }
             else
@@ -279,7 +279,7 @@ public partial class MainWindow
         if (currencyOverride == null) UpdateCurrency();
         Draw();
         if (section == oldPage) Scroll.ScrollToVerticalOffset(offset);
-        Status.Text = $"{session.LastChecked:HH:mm:ss}    已刷新  {person.Name}（{person.Id}）   ·   CA {session.Current(person)} / PA {session.Potential(person)}";
+        Status.Text = !Chinese ? $"{session.LastChecked:HH:mm:ss}  {T("已刷新")}  {person.Name}  CA {session.Current(person)} / PA {session.Potential(person)}" : $"{session.LastChecked:HH:mm:ss}    已刷新  {person.Name}（{person.Id}）   ·   CA {session.Current(person)} / PA {session.Potential(person)}";
         Status.ToolTip = Status.Text;
     }
 
@@ -290,13 +290,13 @@ public partial class MainWindow
         Reset.IsEnabled = false;
         LiveRefresh.IsEnabled = person != null;
         Changes.IsEnabled = true;
-        Changes.Content = $"修改记录（{session.History.Count}）";
-        LiveHint.Text = session.WriteBlock ?? "暂停后点击数值修改，跨天自动刷新。";
+        Changes.Content = Chinese ? $"修改记录（{session.History.Count}）" : $"{T("修改记录")} ({session.History.Count})";
+        LiveHint.Text = session.WriteBlock is string warning ? Diagnostic(warning).Split('\n')[0] : T("暂停后点击数值修改，跨天自动刷新。");
         Status.Foreground = StateIcon.Foreground = ColorOf(session.CanEdit ? "#007767" : "#98530B");
         StateIcon.Text = session.CanEdit ? "\uE73E" : "\uE72E";
-        Status.Text = session.WriteBlock ?? (session.History.LastOrDefault() is { } last &&
+        Status.Text = session.WriteBlock != null ? LiveHint.Text : (session.History.LastOrDefault() is { } last &&
             last.StartsWith($"{session.GameDate:yyyy-MM-dd} ", StringComparison.Ordinal)
-            ? last : $"{session.LastChecked:HH:mm:ss}    已连接    ·    直接编辑");
+            ? LogLine(last) : $"{session.LastChecked:HH:mm:ss}    {T("已连接")}");
         Status.ToolTip = Status.Text;
     }
 
@@ -306,10 +306,10 @@ public partial class MainWindow
         string? reason = session.ReadOnlyReason(p, f);
         var original = session.Original(p, f);
         var current = session.Value(p, f);
-        string displayed = current == 0 && f.Min > 0 ? "未设置" : f.Format(current);
-        string prior = current == original ? "" : $"    修改前 {f.Format(original)}";
+        string displayed = current == 0 && f.Min > 0 ? T("未设置") : f.Format(current);
+        string prior = current == original ? "" : $"    {T("原值")} {f.Format(original)}";
         box.ToolTip = $"{FieldLabel(f)}    {displayed}{prior}\n" +
-            (reason ?? $"{f.Range}。点击或按 Enter 修改");
+            (reason != null ? Diagnostic(reason) : RangeText(f) + "  " + T("编辑提示"));
         box.IsTabStop = reason == null;
         if (reason != null) { box.Cursor = Cursors.Arrow; return; }
         box.Cursor = Cursors.Hand;
@@ -324,7 +324,7 @@ public partial class MainWindow
         if (!value.HasValue || Live != session) return;
         if (person != target || !session.CanEdit)
         {
-            Status.Text = "游戏状态已变化，未应用原输入。请核对刷新后的数值。";
+            Status.Text = T("游戏状态已变化，未应用原输入。请核对刷新后的数值。");
             return;
         }
         try
@@ -346,8 +346,8 @@ public partial class MainWindow
     {
         if (!session.CanEdit || (redo ? session.RedoPreview : session.UndoPreview) is not { } change) return;
         int revision = session.Revision;
-        var dialog = new LiveDialog(this, redo ? "重做游戏修改" : "撤销游戏修改",
-            $"UID {change.Person.Id}\n{ChangeText(change)}", "此操作将直接写入游戏。请确认仍是暂停的同一份生涯。", redo ? "重做" : "撤销");
+        var dialog = new LiveDialog(this, redo ? T("重做游戏修改") : T("撤销游戏修改"),
+            $"UID {change.Person.Id}\n{ChangeText(change)}", T("此操作将直接写入游戏。请确认仍是暂停的同一份生涯。"), redo ? T("重做") : T("撤销"));
         if (dialog.ShowDialog() != true || Live != session || revision != session.Revision || !session.CanEdit) return;
         try
         {
@@ -365,18 +365,18 @@ public partial class MainWindow
     void LiveError(LiveSession session, Exception ex)
     {
         if (!session.IsAlive) Disconnect(ex.Message);
-        else if (session.NeedsRefresh) Waiting("游戏状态变化，已暂停编辑，等待自动同步。");
+        else if (session.NeedsRefresh) Waiting(T("游戏状态变化，已暂停编辑，等待自动同步。"));
         else Draw();
         Error(ex);
     }
 
-    void SaveHelp() => MessageBox.Show(this, "已确认的修改会直接应用到当前游戏。请在 FM27 内另存为新文件，保留原档。\n\n游戏可能缓存或重算部分属性。请重新进入人物页面，并在重载新档、推进日期后核对。断开不会撤销修改。",
-        "如何保存在线修改", MessageBoxButton.OK, MessageBoxImage.Information);
+    void SaveHelp() => MessageBox.Show(this, !Chinese ? T("保存在线") : "已确认的修改会直接应用到当前游戏。请在 FM27 内另存为新文件，保留原档。\n\n游戏可能缓存或重算部分属性。请重新进入人物页面，并在重载新档、推进日期后核对。断开不会撤销修改。",
+        T("如何保存在线修改"), MessageBoxButton.OK, MessageBoxImage.Information);
 
     static string Report(LiveSession session) =>
-        $"FM 27.2.1   {session.Version}   {session.GameDate:yyyy-MM-dd}\n{session.Summary}\n" +
-        $"最后核对 {session.LastChecked:HH:mm:ss}   {session.WriteBlock ?? "已识别执教球队"}\n\n" +
-        string.Join("\n\n", session.History.Reverse()) + "\n\n回读只代表当前游戏的数值。请在游戏中另存并重载核对。";
+        $"FM 27.2.1   {session.Version}   {session.GameDate:yyyy-MM-dd}\n{session.Summary.Replace("球员", T("球员")).Replace("职员", T("职员"))}\n" +
+        $"{(Chinese ? "最后核对" : "FM27")} {session.LastChecked:HH:mm:ss}   {(session.WriteBlock is string reason ? Diagnostic(reason) : T("已识别执教球队"))}\n\n" +
+        string.Join("\n\n", session.History.Reverse().Select(LogLine)) + "\n\n" + (Chinese ? "回读只代表当前游戏的数值。请在游戏中另存并重载核对。" : T("保存在线"));
 
     void LastLogClick(object sender, RoutedEventArgs e) => ShowLog(previousLog ?? "");
     void ShowLiveLog(LiveSession session) => ShowLog(Report(session));
@@ -388,7 +388,7 @@ public partial class MainWindow
             Padding = new Thickness(14), BorderThickness = new Thickness(0),
             Text = text
         };
-        new Window { Content = box, Owner = this, Title = "在线修改记录（Ctrl+A 全选，Ctrl+C 复制）", Width = 645, Height = 410,
+        new Window { Content = box, Owner = this, Title = T("在线修改记录（Ctrl+A 全选，Ctrl+C 复制）"), Width = 645, Height = 410,
             FontFamily = FontFamily, FontSize = 14, WindowStartupLocation = WindowStartupLocation.CenterOwner }.ShowDialog();
     }
 }

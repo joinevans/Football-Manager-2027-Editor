@@ -2,13 +2,14 @@
 
   <ItemGroup>
     <Resource Include="Crest.ico" />
+    <EmbeddedResource Include="Translations.tsv" />
     <InternalsVisibleTo Include="Verify" />
     <ProjectReference Include="..\FmSave\FmSave.csproj" />
     <ProjectReference Include="..\FmLive\FmLive.csproj" />
   </ItemGroup>
 
   <PropertyGroup>
-    <Version>1.2.1</Version>
+    <Version>1.2.2</Version>
     <ApplicationIcon>Crest.ico</ApplicationIcon>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net11.0-windows</TargetFramework>

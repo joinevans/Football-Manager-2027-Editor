@@ -23,6 +23,7 @@ static class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        AppContext.SetSwitch("Switch.System.Windows.Media.ShouldRenderEvenWhenNoDisplayDevicesAreAvailable", true);
         if (args.FirstOrDefault() == "--live") { LiveFixture.Run(); LiveView.Run(args.ElementAtOrDefault(1)); return; }
         string file = Path.GetFullPath(args[0]);
         byte[] hash = SHA256.HashData(File.ReadAllBytes(file));
@@ -291,6 +292,15 @@ static class Program
         var endBox = inputsDetail.Single(x => x.Key.Name == "合同到期").Value;
         endBox.Text = "2032-06-30"; Invoke("Commit", endBox);
         Check(((TextBlock)win.FindName("Contract")).Text.Contains("2032-06-30"), "UI contract header");
+        foreach (int index in Enumerable.Range(1, 7).Append(0))
+        {
+            win.SetLanguage(index);
+            Check(search.Text == "Jayden Bogle" && list.Items.Count == 1 && inputsDetail.Single(kv => kv.Key.Index == 121).Value.Text == "2032-06-30"
+                && ((Button)win.FindName("Undo")).IsEnabled, "offline edits and search preserved " + I18n.Codes[index]);
+            Check(((MainWindow.Choice)((ComboBox)win.FindName("Mode")).SelectedItem).DisplayLabel ==
+                I18n.Catalog["估算 CA，PA 同幅调整"][index], "translated CA mode " + I18n.Codes[index]);
+            if (index == 2) Render("contract-fr", 980, 650);
+        }
         Invoke("History", false); Page("语言"); Render("language");
         search.Clear(); Page("综合属性");
         var age = (Button)win.FindName("SortAge");

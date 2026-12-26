@@ -1,0 +1,433 @@
+zh	en	fr	de	ja	ko	it	es
+打开存档	Open save	Ouvrir	Öffnen	開く	열기	Apri	Abrir
+另存新档	Save as	Enregistrer sous	Speichern unter	別名で保存	다른 이름으로 저장	Salva come	Guardar como
+在线编辑	Live editor	Éditeur en direct	Live-Editor	ライブ編集	실시간 편집	Editor live	Editor en vivo
+存档编辑器	Save editor	Éditeur de sauvegarde	Spielstandeditor	セーブ編集	세이브 편집기	Editor salvataggi	Editor de partidas
+选择生涯存档	Choose a career	Choisir une carrière	Karriere wählen	キャリアを選択	커리어 선택	Scegli carriera	Elegir carrera
+拖入 .fm 文件，或从本机打开。修改将另存为新档。	Drop a .fm file or browse. Edits are saved to a new file.	Déposez ou ouvrez un .fm. Les modifications sont enregistrées séparément.	.fm-Datei ablegen oder öffnen. Änderungen werden separat gespeichert.	.fm をドロップするか開きます。変更は別ファイルに保存します。	.fm 파일을 끌어 놓거나 여세요. 변경 사항은 새 파일에 저장됩니다.	Trascina o apri un file .fm. Le modifiche vengono salvate a parte.	Arrastra o abre un .fm. Los cambios se guardan por separado.
+浏览本地存档	Browse saves	Parcourir les sauvegardes	Spielstände durchsuchen	セーブを参照	세이브 찾아보기	Sfoglia salvataggi	Buscar partidas
+在线编辑　连接正在运行的 FM27	Connect to running FM27	Se connecter à FM27 en cours	Mit laufendem FM27 verbinden	起動中の FM27 に接続	실행 중인 FM27에 연결	Connetti a FM27 in esecuzione	Conectar a FM27 en ejecución
+项目目录中的存档	Local saves	Sauvegardes locales	Lokale Spielstände	ローカルセーブ	로컬 세이브	Salvataggi locali	Partidas locales
+本地编辑    ·    始终保留原始存档	Offline • Original protected	Hors ligne • Original protégé	Offline • Original geschützt	オフライン • 元データ保護	오프라인 • 원본 보호	Offline • Originale protetto	Local • Original protegido
+球员	Players	Joueurs	Spieler	選手	선수	Giocatori	Jugadores
+职员	Staff	Staff	Stab	スタッフ	스태프	Staff	Personal
+我的教练	Manager	Manager	Trainer	自分の監督	내 감독	Mister	Mi DT
+搜索姓名、球队、岗位或 ID	Name, club, role or ID	Nom, club, rôle ou ID	Name, Club, Job, ID	名前・クラブ・役職・ID	이름, 구단, 직책, ID	Nome, club, ruolo o ID	Nombre, club, rol o ID
+清空搜索	Clear search	Effacer	Suche löschen	検索をクリア	검색 지우기	Cancella ricerca	Borrar búsqueda
+筛选	Filter	Filtrer	Filter	絞り込み	필터	Filtra	Filtrar
+球员筛选	Player filters	Filtres des joueurs	Spielerfilter	選手の絞り込み	선수 필터	Filtri giocatori	Filtros de jugadores
+清除筛选	Clear filters	Effacer les filtres	Filter löschen	条件をクリア	필터 지우기	Cancella filtri	Borrar filtros
+仅看本队	My club	Mon club	Mein Club	自クラブ	내 구단	Mio club	Mi club
+姓名 / 位置	Name / Position	Nom / Poste	Name / Position	名前 / 位置	이름 / 포지션	Nome / Posizione	Nombre / Posición
+姓名 / 岗位	Name / Job	Nom / Fonction	Name / Funktion	名前 / 役職	이름 / 직책	Nome / Incarico	Nombre / Cargo
+撤销	Undo	Annuler	Zurück	元に戻す	실행 취소	Annulla	Deshacer
+重做	Redo	Rétablir	Wiederholen	やり直す	다시 실행	Ripeti	Rehacer
+刷新人物	Refresh	Actualiser	Aktualisieren	再読込	새로고침	Aggiorna	Actualizar
+还原当前人物	Reset person	Réinitialiser	Zurücksetzen	人物をリセット	인물 초기화	Ripristina	Restablecer
+查看变更	Changes	Modifications	Änderungen	変更一覧	변경 내역	Modifiche	Cambios
+修改记录	History	Historique	Verlauf	変更履歴	변경 기록	Cronologia	Historial
+未找到匹配记录	No matches	Aucun résultat	Keine Treffer	該当なし	결과 없음	Nessun risultato	Sin resultados
+能力联动	CA / PA	CA / PA	CA / PA	CA / PA 連動	CA / PA 연동	CA / PA	CA / PA
+估算 CA，PA 同幅调整	Estimate CA, shift PA equally	Estimer CA, décaler PA	CA schätzen, PA mitziehen	CA 推定・PA も同量調整	CA 추정, PA 동일 조정	Stima CA, adegua PA	Estimar CA, ajustar PA
+估算 CA，必要时提高 PA	Only raise PA if needed	Relever PA si nécessaire	PA bei Bedarf erhöhen	必要時のみ PA を上げる	필요시 PA 증가	Alza PA se necessario	Subir PA si es necesario
+手动修改 CA / PA	Manual CA / PA	CA / PA manuels	CA / PA manuell	手動 CA / PA	수동 CA / PA	CA / PA manuali	CA / PA manual
+尽量保留原有成长空间，最高为 200	Keep the gap up to 200	Garder l’écart, max. 200	Abstand halten, max. 200	差を維持、最大200	격차 유지, 최대 200	Mantieni divario, max 200	Mantener margen, máx. 200
+仅在 CA 超过原有 PA 时提高上限	Raise PA if CA exceeds it	Relever PA si CA dépasse PA	PA nur bei CA > PA anheben	CA が PA を超えた場合のみ	CA가 PA 초과 시만	Solo se CA supera PA	Solo si CA supera PA
+编辑属性时保持能力值不变	Keep CA and PA unchanged	Conserver CA et PA	CA und PA beibehalten	CA と PA を維持	CA 및 PA 유지	Mantieni CA e PA	Mantener CA y PA
+当前能力 CA	Current ability (CA)	Niveau actuel (CA)	Aktuelle Stärke (CA)	現在能力 CA	현재 능력 CA	Abilità attuale (CA)	Nivel actual (CA)
+潜在能力 PA	Potential (PA)	Potentiel (PA)	Potenzial (PA)	潜在能力 PA	잠재 능력 PA	Potenziale (PA)	Potencial (PA)
+成长空间	Room to grow	Marge	Potenzial	成長余地	성장 여력	Margine	Margen
+年龄	Age	Âge	Alter	年齢	나이	Età	Edad
+岁	years	ans	Jahre	歳	세	anni	años
+位置多选、年龄、CA、PA	Positions, age, CA, PA	Postes, âge, CA, PA	Positionen, Alter, CA, PA	位置・年齢・CA・PA	포지션, 나이, CA, PA	Posizioni, età, CA, PA	Posiciones, edad, CA, PA
+最低熟练度	Min. rating	Niveau min.	Mind. Wert	最低適性	최소 숙련도	Livello min.	Nivel mín.
+多选，满足任一位置即可	Any selected	Au choix	Eine genügt	いずれか	하나 이상	Una qualsiasi	Cualquiera
+范围 · 留空不限	Blank = any	Vide = tous	Leer = alle	空欄は不問	빈칸은 무제한	Vuoto = tutti	Vacío = todos
+最低	Min	Min	Min	最小	최소	Min	Mín
+最高	Max	Max	Max	最大	최대	Max	Máx
+重置条件	Reset	Réinitialiser	Zurücksetzen	リセット	초기화	Ripristina	Restablecer
+应用筛选	Apply	Appliquer	Anwenden	適用	적용	Applica	Aplicar
+符合条件	Matches	Résultats	Treffer	該当	검색 결과	Risultati	Resultados
+取消	Cancel	Annuler	Abbrechen	キャンセル	취소	Annulla	Cancelar
+综合属性	Attributes	Attributs	Attribute	能力一覧	능력치	Attributi	Atributos
+门将与其他	GK & more	GB et autres	TW & mehr	GK・その他	GK 및 기타	POR e altro	POR y otros
+资料	Details	Détails	Details	情報	정보	Dati	Datos
+个性	Personality	Personnalité	Persönlichkeit	性格	성격	Personalità	Personalidad
+合同	Contract	Contrat	Vertrag	契約	계약	Contratto	Contrato
+语言	Languages	Langues	Sprachen	言語	언어	Lingue	Idiomas
+档案	Profile	Profil	Profil	プロフィール	프로필	Profilo	Perfil
+岗位重点	Key skills	Points clés	Kernwerte	重要能力	핵심 능력	Valori chiave	Claves
+职员能力	Staff skills	Compétences	Fähigkeiten	スタッフ能力	스태프 능력	Competenze	Aptitudes
+岗位偏好	Job preferences	Préférences	Präferenzen	希望職種	선호 직책	Preferenze	Preferencias
+位置	Position	Poste	Position	位置	포지션	Posizione	Posición
+位置熟练度	Position ratings	Maîtrise des postes	Positionen	ポジション適性	포지션 숙련도	Posizioni	Dominio por posición
+技术	Technique	Technique	Technik	テクニック	기술	Tecnica	Técnica
+精神	Mental	Mental	Mental	メンタル	정신	Mentali	Mental
+身体	Physical	Physique	Physis	フィジカル	신체	Fisico	Físico
+其他	Other	Autres	Sonstiges	その他	기타	Altro	Otros
+执教	Coaching	Entraînement	Training	指導	지도	Allenamento	Entrenamiento
+管理	Management	Gestion	Führung	管理	관리	Gestione	Gestión
+评估	Assessment	Évaluation	Beurteilung	評価	평가	Valutazione	Evaluación
+分析与医疗	Analysis & medical	Analyse et santé	Analyse & Medizin	分析・医療	분석 및 의료	Analisi e salute	Análisis y salud
+门将	Goalkeeper	Gardien	Torwart	GK	골키퍼	Portiere	Portero
+清道夫	Sweeper	Libéro	Libero	スイーパー	스위퍼	Libero	Líbero
+左后卫	Left back	Latéral G	LV	左SB	왼쪽 풀백	Terzino S	Lateral I
+中后卫	Centre back	Déf. central	IV	CB	센터백	Centrale	Central
+右后卫	Right back	Latéral D	RV	右SB	오른쪽 풀백	Terzino D	Lateral D
+后腰	Def. mid	MDC	DM	守備的MF	수비형 MF	Mediano	Pivote
+左前卫	Left mid	Milieu G	LM	左MF	왼쪽 MF	Esterno S	Medio I
+中前卫	Central mid	Milieu C	ZM	中央MF	중앙 MF	Centrocampista	Medio C
+右前卫	Right mid	Milieu D	RM	右MF	오른쪽 MF	Esterno D	Medio D
+左边锋	Left wing	Ailier G	LA	左WG	왼쪽 윙	Ala S	Extremo I
+前腰	Att. mid	MOC	OM	攻撃的MF	공격형 MF	Trequartista	Mediapunta
+右边锋	Right wing	Ailier D	RA	右WG	오른쪽 윙	Ala D	Extremo D
+前锋	Striker	Buteur	Stürmer	FW	공격수	Punta	Delantero
+左翼卫	Wing-back L	Piston G	LWB	左WB	왼쪽 윙백	Quinto S	Carrilero I
+右翼卫	Wing-back R	Piston D	RWB	右WB	오른쪽 윙백	Quinto D	Carrilero D
+传中	Crossing	Centres	Flanken	クロス	크로스	Cross	Centros
+盘带	Dribbling	Dribbles	Dribbling	ドリブル	드리블	Dribbling	Regate
+射门	Finishing	Finition	Abschluss	決定力	골 결정력	Finalizzazione	Remate
+头球	Heading	Tête	Kopfball	ヘディング	헤더	Colpo di testa	Cabeceo
+远射	Long shots	Tirs de loin	Weitschüsse	ロングシュート	중거리 슛	Tiri da lontano	Tiros lejanos
+盯人	Marking	Marquage	Deckung	マーク	일대일 마크	Marcatura	Marcaje
+传球	Passing	Passes	Passen	パス	패스	Passaggi	Pases
+点球	Penalties	Penalty	Elfmeter	PK	페널티킥	Rigori	Penaltis
+抢断	Tackling	Tacles	Tackling	タックル	태클	Contrasti	Entradas
+停球	First touch	Contrôle	Ballannahme	ファーストタッチ	퍼스트 터치	Primo controllo	Primer toque
+角球	Corners	Corners	Ecken	コーナー	코너킥	Calci d’angolo	Córners
+界外球	Long throws	Touches longues	Weite Einwürfe	ロングスロー	긴 스로인	Rimesse lunghe	Saques largos
+任意球	Free kicks	Coups francs	Freistöße	FK	프리킥	Punizioni	Faltas
+无球跑动	Off the ball	Appels de balle	Ohne Ball	オフザボール	공격 위치 선정	Smarcamento	Desmarques
+视野	Vision	Vision	Übersicht	視野	시야	Visione	Visión
+预判	Anticipation	Anticipation	Antizipation	予測力	예측력	Intuito	Anticipación
+决断	Decisions	Décisions	Entscheidungen	判断力	판단력	Decisioni	Decisiones
+防守站位	Positioning	Placement	Stellungsspiel	位置取り	수비 위치 선정	Posizionamento	Colocación
+想象力	Flair	Inspiration	Flair	ひらめき	천재성	Estro	Talento
+团队合作	Teamwork	Collectif	Teamwork	チームワーク	팀워크	Gioco di squadra	Juego en equipo
+工作投入	Work rate	Activité	Einsatzfreude	運動量	활동량	Impegno	Sacrificio
+领导力	Leadership	Leadership	Führungsqualität	リーダーシップ	리더십	Leadership	Liderazgo
+勇敢	Bravery	Courage	Mut	勇敢さ	적극성	Coraggio	Valentía
+侵略性	Aggression	Agressivité	Aggressivität	積極性	공격성	Aggressività	Agresividad
+决心	Determination	Détermination	Zielstrebigkeit	意志の強さ	승부욕	Determinazione	Determinación
+镇定	Composure	Sang-froid	Nervenstärke	冷静さ	침착성	Freddezza	Serenidad
+集中	Concentration	Concentration	Konzentration	集中力	집중력	Concentrazione	Concentración
+爆发力	Acceleration	Accélération	Antritt	加速力	순간 속도	Accelerazione	Aceleración
+强壮	Strength	Puissance	Kraft	強靭さ	몸싸움	Forza	Fuerza
+耐力	Stamina	Endurance	Ausdauer	スタミナ	지구력	Resistenza	Resistencia
+速度	Pace	Vitesse	Schnelligkeit	スピード	주력	Velocità	Velocidad
+弹跳	Jumping reach	Détente	Sprunghöhe	ジャンプ到達点	점프 거리	Elevazione	Salto
+平衡	Balance	Équilibre	Balance	バランス	균형 감각	Equilibrio	Equilibrio
+灵活	Agility	Agilité	Beweglichkeit	敏捷性	민첩성	Agilità	Agilidad
+体质	Natural fitness	Qualités physiques	Grundfitness	基礎体力	타고난 체력	Integrità fisica	Forma natural
+手控球	Handling	Prise de balle	Fangsicherheit	ハンドリング	핸들링	Presa	Blocaje
+制空能力	Aerial reach	Portée aérienne	Reichweite	空中戦	공중 장악력	Uscite alte	Alcance aéreo
+禁区指挥	Command of area	Autorité	Strafraumkontrolle	エリア支配	페널티 지역 장악	Comando area	Mando en el área
+沟通	Communication	Communication	Kommunikation	連携	의사소통	Comunicazione	Comunicación
+大脚开球	Kicking	Dégagements	Abschläge	キック	골킥	Rinvii	Saque de puerta
+手抛球	Throwing	Relances à la main	Abwürfe	スロー	던지기	Rimesse	Saque con la mano
+一对一	One on ones	Un contre un	Eins gegen eins	1対1	일대일	Uno contro uno	Uno contra uno
+反应	Reflexes	Réflexes	Reflexe	反射神経	반사 신경	Riflessi	Reflejos
+神经指数	Eccentricity	Excentricité	Exzentrik	奇抜さ	기행	Eccentricità	Excentricidad
+出击倾向	Rushing out	Sorties	Herauslaufen	飛び出し	돌진	Uscite basse	Salidas
+击球倾向	Punching	Dégager du poing	Fausten	パンチング	펀칭	Respinte di pugno	Despeje de puños
+左脚	Left foot	Pied gauche	Linker Fuß	左足	왼발	Piede sinistro	Pie izquierdo
+右脚	Right foot	Pied droit	Rechter Fuß	右足	오른발	Piede destro	Pie derecho
+肮脏程度	Dirtiness	Antijeu	Unsportlichkeit	悪質さ	더티 플레이	Scorrettezza	Juego sucio
+稳定性	Consistency	Régularité	Konstanz	安定性	꾸준함	Costanza	Regularidad
+大赛发挥	Big matches	Grands matchs	Wichtige Spiele	大舞台	중요 경기	Grandi partite	Partidos clave
+受伤倾向	Injury proneness	Risque de blessure	Verletzungsanfälligkeit	負傷しやすさ	부상 빈도	Fragilità	Propensión a lesiones
+多面性	Versatility	Polyvalence	Vielseitigkeit	汎用性	다재다능	Versatilità	Polivalencia
+适应性	Adaptability	Adaptation	Anpassung	適応力	적응력	Adattabilità	Adaptabilidad
+野心	Ambition	Ambition	Ehrgeiz	野心	야망	Ambizione	Ambición
+忠诚度	Loyalty	Loyauté	Loyalität	忠誠心	충성심	Fedeltà	Lealtad
+抗压能力	Pressure	Pression	Druckresistenz	重圧への強さ	압박 대처	Pressione	Presión
+职业素养	Professionalism	Professionnalisme	Professionalität	プロ意識	프로 의식	Professionalità	Profesionalidad
+体育精神	Sportsmanship	Fair-play	Fairplay	スポーツマンシップ	스포츠맨십	Sportività	Deportividad
+情绪控制	Temperament	Tempérament	Temperament	気性	기질	Temperamento	Temperamento
+争议性	Controversy	Polémique	Kontroversen	物議	논쟁성	Polemica	Polémica
+进攻	Attacking	Attaque	Angriff	攻撃	공격	Attacco	Ataque
+防守	Defending	Défense	Abwehr	守備	수비	Difesa	Defensa
+体能	Fitness	Physique	Fitness	体力	체력	Preparazione fisica	Forma física
+控球	Possession	Possession	Ballbesitz	ポゼッション	점유율	Possesso	Posesión
+战术	Tactics	Tactique	Taktik	戦術	전술	Tattica	Táctica
+定位球	Set pieces	Phases arrêtées	Standards	セットプレー	세트피스	Palle inattive	Balón parado
+门将扑救	Shot stopping	Arrêts	Paraden	シュート対応	슈팅 방어	Parate	Paradas
+门将分球	GK distribution	Relance	Ballverteilung	配球	배급	Distribuzione	Distribución
+战术知识	Tactical knowledge	Culture tactique	Taktikkenntnis	戦術知識	전술 지식	Conoscenze tattiche	Saber táctico
+人员管理	People management	Gestion humaine	Personalführung	人材管理	인력 관리	Gestione persone	Gestión personal
+激励	Motivation	Motivation	Motivation	動機付け	동기 부여	Motivazione	Motivación
+权威	Discipline	Discipline	Disziplin	規律	기강	Disciplina	Disciplina
+培养年轻球员	Working with youth	Jeunes	Jugendarbeit	若手育成	유소년 육성	Lavoro coi giovani	Trabajo con jóvenes
+判断球员能力	Judge ability	Évaluer le niveau	Stärke beurteilen	能力判定	능력 판단	Giudizio abilità	Juzgar calidad
+判断球员潜力	Judge potential	Évaluer le potentiel	Potenzial bewerten	潜在能力判定	잠재력 판단	Giudizio potenziale	Juzgar potencial
+判断职员能力	Judge staff	Évaluer le staff	Stab beurteilen	スタッフ評価	스태프 판단	Giudizio staff	Evaluar personal
+谈判	Negotiating	Négociation	Verhandeln	交渉	협상	Trattativa	Negociación
+数据分析	Data analysis	Analyse de données	Datenanalyse	データ分析	데이터 분석	Analisi dati	Análisis de datos
+理疗	Physiotherapy	Kinésithérapie	Physiotherapie	理学療法	물리치료	Fisioterapia	Fisioterapia
+运动科学	Sports science	Sciences du sport	Sportwissenschaft	スポーツ科学	스포츠 과학	Scienze motorie	Ciencia deportiva
+三大团队	Core teams	Pôles clés	Kernteams	主要部門	주요 부서	Gruppi base	Áreas clave
+教练团队	Coaching staff	Entraîneurs	Trainerstab	コーチ陣	코칭팀	Staff tecnico	Cuerpo técnico
+招募团队	Recruitment	Recrutement	Scouting	スカウト陣	영입팀	Reclutamento	Ojeo
+医疗团队	Medical staff	Équipe médicale	Medizin	医療陣	의료팀	Staff medico	Equipo médico
+管理层	Board	Direction	Vorstand	経営陣	경영진	Dirigenza	Directiva
+其他职员	Other staff	Autre staff	Sonstige	その他職員	기타 스태프	Altro staff	Otros
+待确认合同	Pending	En attente	Ausstehend	保留中	보류 중	In attesa	Pendiente
+全部职员	All staff	Tout le staff	Alle Mitarbeiter	全スタッフ	전체 스태프	Tutto lo staff	Todo el personal
+全部岗位	All jobs	Tous les postes	Alle Stellen	全役職	전체 직책	Tutti i ruoli	Todos los cargos
+主教练	Manager	Entraîneur	Cheftrainer	監督	감독	Allenatore	Entrenador
+助理教练	Assistant manager	Adjoint	Co-Trainer	アシスタント監督	수석 코치	Vice allenatore	Segundo entrenador
+教练	Coach	Préparateur	Trainer	コーチ	코치	Preparatore	Preparador
+门将教练	GK coach	Entraîneur GB	Torwarttrainer	GKコーチ	GK 코치	Preparatore portieri	Entrenador POR
+体能教练	Fitness coach	Préparateur physique	Fitnesstrainer	フィジカルコーチ	체력 코치	Preparatore atletico	Preparador físico
+定位球教练	Set piece coach	Spécialiste CPA	Standardtrainer	セットプレーコーチ	세트피스 코치	Tecnico piazzati	Técnico balón parado
+足球总监	Director of football	Directeur sportif	Sportdirektor	スポーツディレクター	단장	Direttore sportivo	Director deportivo
+青训主管	Head of youth	Responsable jeunes	Jugendleiter	育成責任者	유소년 총괄	Resp. giovanili	Jefe de cantera
+技术总监	Technical director	Directeur technique	Technischer Direktor	技術責任者	기술 이사	Direttore tecnico	Director técnico
+外租总监	Loan manager	Responsable prêts	Leihmanager	レンタル責任者	임대 담당	Resp. prestiti	Gestor de cesiones
+球探	Scout	Recruteur	Scout	スカウト	스카우트	Osservatore	Ojeador
+首席球探	Chief scout	Chef recruteur	Chefscout	チーフスカウト	수석 스카우트	Capo osservatori	Jefe de ojeadores
+分析师	Analyst	Analyste	Analyst	アナリスト	분석가	Analista	Analista
+招募分析师	Recruitment analyst	Analyste recrutement	Scoutinganalyst	獲得分析担当	영입 분석가	Analista scouting	Analista de fichajes
+表现分析师	Performance analyst	Analyste performance	Leistungsanalyst	パフォーマンス分析	경기 분석가	Analista prestazioni	Analista de rendimiento
+首席表现分析师	Lead analyst	Analyste en chef	Chefanalyst	主任分析担当	수석 분석가	Capo analista	Analista jefe
+理疗师	Physio	Kiné	Physio	理学療法士	물리치료사	Fisioterapista	Fisio
+首席理疗师	Head physio	Kiné en chef	Chefphysio	主任理学療法士	수석 물리치료사	Capo fisioterapista	Fisio jefe
+首席医生	Head doctor	Médecin-chef	Chefarzt	主任医師	수석 의사	Primario	Médico jefe
+队医	Club doctor	Médecin	Teamarzt	チーム医師	팀 닥터	Medico	Médico
+运动科学顾问	Sports scientist	Scientifique du sport	Sportwissenschaftler	スポーツ科学者	스포츠 과학자	Scienziato sportivo	Científico deportivo
+运动科学团队主管	Head of sports science	Resp. sciences du sport	Leitung Sportwissenschaft	スポーツ科学部長	스포츠 과학 책임자	Resp. scienze motorie	Jefe de ciencias
+主席	Chairperson	Président	Präsident	会長	회장	Presidente	Presidente
+董事	Director	Administrateur	Direktor	取締役	이사	Dirigente	Directivo
+总经理	General manager	Directeur général	Geschäftsführer	総支配人	총괄 관리자	Direttore generale	Gerente general
+全名	Full name	Nom complet	Voller Name	フルネーム	전체 이름	Nome completo	Nombre completo
+出生日期	Birth date	Naissance	Geburtsdatum	生年月日	생년월일	Data di nascita	Nacimiento
+所属球队	Club	Club	Verein	所属クラブ	소속팀	Club	Club
+团队	Department	Département	Abteilung	部門	부서	Reparto	Área
+岗位	Job	Fonction	Funktion	役職	직책	Incarico	Cargo
+签约日期	Signed	Signature	Unterschrieben	契約締結日	서명일	Firma	Firma
+到任日期	Joined	Arrivée	Amtsantritt	就任日	부임일	Arrivo	Llegada
+合同到期	Contract ends	Fin de contrat	Vertragsende	契約満了	계약 만료	Scadenza	Fin de contrato
+合同开始	Contract starts	Début de contrat	Vertragsbeginn	契約開始	계약 시작	Inizio contratto	Inicio del contrato
+合同识别	Contract status	État du contrat	Vertragsstatus	契約状況	계약 상태	Stato contratto	Estado del contrato
+已识别岗位	Job identified	Poste reconnu	Stelle erkannt	役職確認済	직책 확인됨	Ruolo noto	Cargo identificado
+未识别	Unknown	Inconnu	Unbekannt	不明	미확인	Ignoto	Desconocido
+擅长位置	Best position	Meilleur poste	Beste Position	得意位置	주 포지션	Posizione migliore	Mejor posición
+周薪	Weekly wage	Salaire hebdo	Wochenlohn	週給	주급	Ingaggio sett.	Sueldo semanal
+参考金额	Value	Valeur	Wert	参考額	참고액	Valore	Valor
+身高（厘米）	Height (cm)	Taille (cm)	Größe (cm)	身長 (cm)	키 (cm)	Altezza (cm)	Altura (cm)
+本土声誉	Home reputation	Réputation nationale	Heimatruf	国内評判	국내 명성	Reputazione locale	Reputación local
+当前声誉	Current reputation	Réputation actuelle	Aktueller Ruf	現在の評判	현재 명성	Reputazione attuale	Reputación actual
+世界声誉	World reputation	Réputation mondiale	Weltruf	世界的評判	세계 명성	Reputazione mondiale	Reputación mundial
+货币设置	Currency	Devise	Währung	通貨	통화	Valuta	Moneda
+跟随游戏	Use game currency	Devise du jeu	Spielwährung	ゲームに合わせる	게임 설정 따르기	Valuta del gioco	Moneda del juego
+未识别，默认欧元	Unknown, using EUR	Inconnue, EUR	Unbekannt, EUR	不明、EUR を使用	미확인, EUR 사용	Sconosciuta, EUR	Desconocida, EUR
+/周	/wk	/sem.	/Wo.	/週	/주	/sett.	/sem.
+连接正在运行的游戏	Connect to FM27	Connexion à FM27	Mit FM27 verbinden	FM27 に接続	FM27 연결	Connetti a FM27	Conectar a FM27
+连接游戏	Connect	Connexion	Verbinden	接続	연결	Connetti	Conectar
+断开游戏	Disconnect	Déconnecter	Trennen	切断	연결 해제	Disconnetti	Desconectar
+保存说明	Saving	Sauvegarde	Speichern	保存方法	저장 방법	Salvataggio	Guardado
+请先备份并载入单人生涯，暂停日期推进。双击下方游戏进程即可连接。	Back up your single-player save, load it and pause. Double-click a process to connect.	Sauvegardez, chargez la partie solo et mettez en pause. Double-cliquez sur un processus.	Einzelspielstand sichern, laden und pausieren. Prozess doppelt anklicken.	シングルプレイのセーブをバックアップし、ロードして一時停止後、プロセスをダブルクリックしてください。	싱글 세이브를 백업하고 불러온 뒤 일시 정지하세요. 프로세스를 더블 클릭하면 연결됩니다.	Crea una copia, carica la partita singola e metti in pausa. Doppio clic sul processo.	Haz una copia, carga la partida individual y pausa. Haz doble clic en el proceso.
+暂停后点击数值修改，跨天自动刷新。	Pause before editing. Auto-refresh each day.	Pause avant modification. Actualisation quotidienne.	Vor Änderungen pausieren. Tägliche Aktualisierung.	一時停止して編集。日付変更時に自動更新。	일시 정지 후 편집. 매일 자동 갱신.	Metti in pausa prima di modificare. Aggiornamento giornaliero.	Pausa antes de editar. Actualización diaria.
+修改	Edit	Modifier	Ändern	編集	수정	Modifica	Editar
+原值	Original	Original	Original	元の値	원래 값	Originale	Original
+新数值	New value	Nouvelle valeur	Neuer Wert	新しい値	새 값	Nuovo valore	Nuevo valor
+应用到游戏	Apply to game	Appliquer au jeu	Im Spiel anwenden	ゲームに適用	게임에 적용	Applica al gioco	Aplicar al juego
+确认修改	Apply changes	Valider	Übernehmen	変更を適用	변경 적용	Conferma	Confirmar
+确认转会	Confirm transfer	Confirmer le transfert	Transfer bestätigen	移籍を確定	이적 확인	Conferma trasferimento	Confirmar traspaso
+确认添加语言	Confirm language	Confirmer la langue	Sprache bestätigen	言語を確定	언어 확인	Conferma lingua	Confirmar idioma
+添加语言	Add language	Ajouter une langue	Sprache hinzufügen	言語追加	언어 추가	Aggiungi lingua	Añadir idioma
+（实验）	 (experimental)	 (expérimental)	 (experimentell)	（試験機能）	 (실험용)	 (sperimentale)	 (experimental)
+修改姓名	Edit name	Modifier le nom	Name ändern	名前変更	이름 수정	Modifica nome	Editar nombre
+名字	First name	Prénom	Vorname	名	이름	Nome	Nombre
+姓氏	Surname	Nom	Nachname	姓	성	Cognome	Apellido
+常用名	Known as	Nom usuel	Rufname	通称	통칭	Nome noto	Apodo
+选择目标球队	Choose destination	Choisir le club	Zielverein wählen	移籍先を選択	이적 구단 선택	Scegli destinazione	Elegir destino
+下一步	Next	Suivant	Weiter	次へ	다음	Avanti	Siguiente
+搜索或输入	Search or type	Rechercher ou saisir	Suchen oder eingeben	検索・入力	검색 또는 입력	Cerca o scrivi	Buscar o escribir
+无法完成操作	Action failed	Échec de l’opération	Aktion fehlgeschlagen	操作に失敗	작업 실패	Operazione fallita	Error de operación
+未保存的修改	Unsaved changes	Modifications non enregistrées	Ungespeicherte Änderungen	未保存の変更	저장하지 않은 변경	Modifiche non salvate	Cambios sin guardar
+仍有未保存的修改。确定放弃这些修改吗？	Discard unsaved changes?	Abandonner les modifications non enregistrées ?	Ungespeicherte Änderungen verwerfen?	未保存の変更を破棄しますか？	저장하지 않은 변경을 버릴까요?	Scartare le modifiche non salvate?	¿Descartar los cambios sin guardar?
+确认另存新档	Save a copy	Enregistrer une copie	Kopie speichern	コピーを保存	사본 저장	Salva copia	Guardar copia
+返回编辑	Back	Retour	Zurück	戻る	돌아가기	Indietro	Volver
+选择保存位置	Choose location	Choisir le dossier	Speicherort wählen	保存先を選択	저장 위치 선택	Scegli percorso	Elegir ubicación
+正在读取存档并建立人物索引…	Loading save…	Chargement…	Spielstand wird geladen…	読込中…	불러오는 중…	Caricamento…	Cargando…
+正在另存并逐项回读校验…	Saving and verifying…	Enregistrement et vérification…	Speichern und prüfen…	保存・検証中…	저장 및 검증 중…	Salvataggio e verifica…	Guardando y verificando…
+没有待保存的修改    ·    原档受保护	No changes • Original protected	Aucun changement • Original protégé	Keine Änderungen • Original geschützt	変更なし • 元データ保護	변경 없음 • 원본 보호	Nessuna modifica • Originale protetto	Sin cambios • Original protegido
+新档已生成，回读通过。请在 FM27 中载入核对。	Copy saved and verified. Reload in FM27.	Copie vérifiée. Rechargez dans FM27.	Kopie geprüft. In FM27 laden.	保存と検証完了。FM27 で再読込してください。	저장 및 검증 완료. FM27에서 확인하세요.	Copia verificata. Ricarica in FM27.	Copia verificada. Recarga en FM27.
+已计入关键词和本队条件。范围包含两端，未选位置时不限。	Includes search and club filters. Bounds are inclusive.	Recherche et club inclus. Bornes incluses.	Suche und Club berücksichtigt. Grenzen inklusive.	検索・クラブ条件も適用。上下限を含みます。	검색과 구단 조건 포함. 경계값 포함.	Ricerca e club inclusi. Estremi compresi.	Incluye búsqueda y club. Límites incluidos.
+范围无效	Invalid range	Plage incorrecte	Ungültiger Bereich	範囲が無効です	잘못된 범위	Intervallo non valido	Intervalo no válido
+仅供查看	Read only	Lecture seule	Schreibgeschützt	読取専用	읽기 전용	Sola lettura	Solo lectura
+警告	Experimental. Back up first and pause the game. May cause crashes or corrupt saves.	Expérimental. Faites une copie et mettez en pause. Risque de plantage ou de corruption.	Experimentell. Erst sichern und pausieren. Absturz oder Spielstandschäden möglich.	試験機能。バックアップして一時停止してください。クラッシュやセーブ破損の恐れがあります。	실험 기능입니다. 먼저 백업하고 일시 정지하세요. 충돌 또는 저장 파일 손상 위험이 있습니다.	Sperimentale. Fai una copia e metti in pausa. Rischio di arresti o salvataggi danneggiati.	Experimental. Haz una copia y pausa. Riesgo de cierres o partidas dañadas.
+成功清空历史	Writes immediately and clears undo/redo on success.	Écriture immédiate. L’historique d’annulation sera effacé.	Schreibt sofort und löscht bei Erfolg den Rückgängig-Verlauf.	即時反映。成功時は元に戻す履歴を消去します。	즉시 적용하며 성공 시 실행 취소 기록이 삭제됩니다.	Scrittura immediata. La cronologia di annullamento verrà cancellata.	Escritura inmediata. Se borrará el historial de deshacer.
+沿用原合同薪资和到期日，任职日期更新为今天。不会处理转会费、注册、阵容或战术。	Keeps wage and expiry. Starts today. Fees, registration, lineups and tactics are not handled.	Salaire et échéance conservés. Début aujourd’hui. Frais, inscription, composition et tactique non gérés.	Gehalt und Laufzeit bleiben. Beginn heute. Ohne Ablöse, Registrierung, Aufstellung und Taktik.	給与と満了日を維持し、本日付で移籍。移籍金・登録・布陣・戦術は対象外です。	급여와 만료일 유지, 오늘 부임. 이적료, 등록, 명단, 전술은 처리하지 않습니다.	Ingaggio e scadenza invariati. Inizio oggi. Costi, registrazione, formazione e tattiche esclusi.	Mantiene sueldo y vencimiento. Inicio hoy. Excluye coste, inscripción, alineación y tácticas.
+请先移出比赛阵容，转会后重新分配号码。	Remove from match squad first. Reassign shirt number afterwards.	Retirez le joueur du groupe puis réattribuez son numéro.	Vorher aus dem Kader nehmen, danach Nummer neu zuweisen.	試合メンバーから外し、移籍後に背番号を再設定してください。	출전 명단에서 제외하고 이적 후 등번호를 배정하세요.	Togli dalla formazione e riassegna il numero dopo.	Retira de la convocatoria y reasigna el dorsal después.
+玩家执教控制权能否随合同转移尚未实测。	Manager control is unverified.	Contrôle du manager non vérifié.	Trainersteuerung ungeprüft.	監督の操作権は未検証です。	감독 제어권은 미검증입니다.	Controllo allenatore non verificato.	Control del técnico sin verificar.
+未检测到正在运行的 FM27（fm.exe）。请先在本机启动游戏，载入单人生涯并暂停日期推进，再点“在线编辑”。	FM27 was not found. Start FM27, load a single-player save and pause.	FM27 introuvable. Lancez une partie solo et mettez en pause.	FM27 nicht gefunden. Einzelspielstand laden und pausieren.	FM27 が見つかりません。シングルプレイをロードし一時停止してください。	FM27을 찾을 수 없습니다. 싱글 게임을 불러오고 일시 정지하세요.	FM27 non trovato. Carica una partita singola e metti in pausa.	No se encontró FM27. Carga una partida individual y pausa.
+断开后无法使用本次撤销记录。已写入的修改仍在游戏中，保存请在 FM 内另存。确定断开吗？	Disconnect and lose undo history? Edits stay in FM. Save a copy in game.	Déconnecter et perdre l’historique ? Les changements restent dans FM. Enregistrez une copie.	Trennen und Rückgängig-Verlauf verlieren? Änderungen bleiben in FM. Im Spiel separat speichern.	切断すると元に戻せません。変更は残ります。ゲーム内で別名保存してください。切断しますか？	연결을 끊으면 실행 취소 기록이 삭제됩니다. 변경은 유지됩니다. 게임에서 다른 이름으로 저장하세요. 끊을까요?	Disconnettere e perdere la cronologia? Le modifiche restano in FM. Salva una copia nel gioco.	¿Desconectar y perder el historial? Los cambios se conservan en FM. Guarda una copia en el juego.
+切换确认	Save offline edits first? No discards them on connection.	Enregistrer d’abord ? Non abandonne les modifications à la connexion.	Vorher speichern? Nein verwirft Änderungen beim Verbinden.	先に保存しますか？「いいえ」で接続時に変更を破棄します。	먼저 저장할까요? 아니요 선택 시 연결 후 변경을 버립니다.	Salvare prima? No scarta le modifiche alla connessione.	¿Guardar antes? No descarta los cambios al conectar.
+保存在线	Changes are immediate. Save a new file in FM27 and reload to verify. Disconnecting does not undo edits.	Modifications immédiates. Enregistrez une copie dans FM27 et rechargez-la. La déconnexion ne les annule pas.	Änderungen wirken sofort. In FM27 separat speichern und neu laden. Trennen macht nichts rückgängig.	変更は即時反映されます。FM27 で別名保存し再読込してください。切断しても変更は残ります。	즉시 반영됩니다. FM27에서 새 파일로 저장하고 다시 확인하세요. 연결 해제 후에도 유지됩니다.	Modifiche immediate. Salva una copia in FM27 e ricaricala. Disconnettersi non annulla le modifiche.	Cambios inmediatos. Guarda una copia en FM27 y recarga. Desconectar no deshace los cambios.
+请确认人物和当前数值与暂停的游戏一致。	Pause and check the person and value before writing.	Mettez en pause et vérifiez la personne et la valeur.	Pausieren und Person sowie Wert prüfen.	一時停止し人物と値を確認してください。	일시 정지 후 인물과 값을 확인하세요.	Metti in pausa e verifica persona e valore.	Pausa y comprueba la persona y el valor.
+正在同步	Syncing…	Synchronisation…	Synchronisierung…	同期中…	동기화 중…	Sincronizzazione…	Sincronizando…
+已同步	Synced. Undo history reset.	Synchronisé. Historique réinitialisé.	Synchronisiert. Verlauf zurückgesetzt.	同期完了。履歴をリセットしました。	동기화 완료. 실행 취소 초기화.	Sincronizzato. Cronologia azzerata.	Sincronizado. Historial reiniciado.
+已连接	Connected	Connecté	Verbunden	接続済み	연결됨	Connesso	Conectado
+已断开	Disconnected	Déconnecté	Getrennt	切断済み	연결 끊김	Disconnesso	Desconectado
+已刷新	Refreshed	Actualisé	Aktualisiert	更新済み	갱신 완료	Aggiornato	Actualizado
+回读一致	Verified	Vérifié	Geprüft	検証済み	검증 완료	Verificato	Verificado
+未确认	Unverified	Non vérifié	Ungeprüft	未確認	미확인	Non verificato	Sin verificar
+状态变化	Game changed. Check the save and reconnect.	Jeu modifié. Vérifiez la partie et reconnectez-vous.	Spiel geändert. Spielstand prüfen und neu verbinden.	ゲーム状態が変わりました。確認して再接続してください。	게임 상태가 바뀌었습니다. 확인 후 다시 연결하세요.	Partita cambiata. Verifica e riconnetti.	La partida cambió. Comprueba y reconecta.
+不兼容	Unsupported version or data format	Version ou format incompatible	Version oder Format nicht unterstützt	非対応のバージョンまたは形式	지원하지 않는 버전 또는 형식	Versione o formato non supportato	Versión o formato no compatible
+权限不足	Check game and editor permissions	Vérifiez les droits du jeu et de l’éditeur	Spiel- und Editorrechte prüfen	ゲームとエディターの権限を確認	게임과 편집기 권한 확인	Controlla i permessi del gioco e dell’editor	Revisa permisos del juego y del editor
+原档保护	Choose a new file. The original is protected.	Choisissez un nouveau fichier. Original protégé.	Neue Datei wählen. Original geschützt.	元データ保護のため新規ファイルを選択してください。	원본 보호를 위해 새 파일을 선택하세요.	Scegli un nuovo file. Originale protetto.	Elige un archivo nuevo. Original protegido.
+合同日期	Contract must include the game date.	Le contrat doit couvrir la date du jeu.	Vertrag muss das Spieldatum einschließen.	ゲーム日付を契約期間内にしてください。	게임 날짜가 계약 기간에 포함되어야 합니다.	Il contratto deve includere la data di gioco.	El contrato debe incluir la fecha del juego.
+岗位说明	Rate jobs 1–20. This does not change employment.	Notez de 1 à 20 sans changer de poste.	Rollen von 1–20 bewerten. Die Stelle bleibt gleich.	希望度は1～20。現在の役職は変わりません。	선호도 1–20. 현재 직책 유지.	Preferenze 1–20. Incarico invariato.	Preferencias 1–20. No cambia el cargo.
+档案说明	Click a pencil to edit. Grey fields are read-only.	Cliquez sur un crayon. Champs gris en lecture seule.	Zum Ändern Stift anklicken. Graue Felder sind schreibgeschützt.	鉛筆をクリックして編集。灰色は読取専用。	연필을 눌러 수정. 회색은 읽기 전용.	Clicca sulla matita. Campi grigi in sola lettura.	Pulsa el lápiz. Campos grises de solo lectura.
+声誉	Reputation	Réputation	Ansehen	評判	명성	Reputazione	Reputación
+金额提示	Enter whole units without separators	Montant entier sans séparateurs	Ganze Beträge ohne Trennzeichen	区切りなしの整数で入力	구분 기호 없이 정수 입력	Importo intero senza separatori	Importe entero sin separadores
+没有待保存的修改。	No pending changes	Aucune modification	Keine Änderungen	変更なし	변경 없음	Nessuna modifica	Sin cambios
+职位未分配	Unassigned	Non affecté	Nicht zugewiesen	未割当	미지정	Non assegnato	Sin asignar
+编辑提示	Click or press Enter to edit	Cliquez ou appuyez sur Entrée	Klicken oder Eingabetaste drücken	クリックまたは Enter で編集	클릭 또는 Enter로 수정	Clic o Invio per modificare	Clic o Intro para editar
+年龄条件	Outside filter range	Hors filtre	Außerhalb des Filters	条件外	필터 범위 밖	Fuori filtro	Fuera del filtro
+未知错误	Operation failed. See technical details below.	Échec. Voir les détails techniques.	Fehler. Technische Details unten.	操作失敗。詳細は以下をご確認ください。	작업 실패. 아래 세부 정보를 확인하세요.	Operazione fallita. Vedi dettagli tecnici.	Error. Consulta los detalles técnicos.
+英语	English	anglais	Englisch	英語	영어	inglese	inglés
+法语	French	français	Französisch	フランス語	프랑스어	francese	francés
+西班牙语	Spanish	espagnol	Spanisch	スペイン語	스페인어	spagnolo	español
+德语	German	allemand	Deutsch	ドイツ語	독일어	tedesco	alemán
+葡萄牙语	Portuguese	portugais	Portugiesisch	ポルトガル語	포르투갈어	portoghese	portugués
+意大利语	Italian	italien	Italienisch	イタリア語	이탈리아어	italiano	italiano
+普通话	Chinese	chinois	Chinesisch	中国語	중국어	cinese	chino
+中文	Chinese	chinois	Chinesisch	中国語	중국어	cinese	chino
+荷兰语	Dutch	néerlandais	Niederländisch	オランダ語	네덜란드어	olandese	neerlandés
+日语	Japanese	japonais	Japanisch	日本語	일본어	giapponese	japonés
+韩语	Korean	coréen	Koreanisch	韓国語	한국어	coreano	coreano
+粤语	Cantonese	cantonais	Kantonesisch	広東語	광둥어	cantonese	cantonés
+瑞典语	Swedish	suédois	Schwedisch	スウェーデン語	스웨덴어	svedese	sueco
+挪威语	Norwegian	norvégien	Norwegisch	ノルウェー語	노르웨이어	norvegese	noruego
+丹麦语	Danish	danois	Dänisch	デンマーク語	덴마크어	danese	danés
+阿拉伯语	Arabic	arabe	Arabisch	アラビア語	아랍어	arabo	árabe
+俄语	Russian	russe	Russisch	ロシア語	러시아어	russo	ruso
+波兰语	Polish	polonais	Polnisch	ポーランド語	폴란드어	polacco	polaco
+土耳其语	Turkish	turc	Türkisch	トルコ語	튀르키예어	turco	turco
+希腊语	Greek	grec	Griechisch	ギリシャ語	그리스어	greco	griego
+塞尔维亚语	Serbian	serbe	Serbisch	セルビア語	세르비아어	serbo	serbio
+克罗地亚语	Croatian	croate	Kroatisch	クロアチア語	크로아티아어	croato	croata
+芬兰语	Finnish	finnois	Finnisch	フィンランド語	핀란드어	finlandese	finés
+加泰罗尼亚语	Catalan	catalan	Katalanisch	カタロニア語	카탈로니아어	catalano	catalán
+巴斯克语	Basque	basque	Baskisch	バスク語	바스크어	basco	euskera
+威尔士语	Welsh	gallois	Walisisch	ウェールズ語	웨일스어	gallese	galés
+匈牙利语	Hungarian	hongrois	Ungarisch	ハンガリー語	헝가리어	ungherese	húngaro
+乌克兰语	Ukrainian	ukrainien	Ukrainisch	ウクライナ語	우크라이나어	ucraino	ucraniano
+捷克语	Czech	tchèque	Tschechisch	チェコ語	체코어	ceco	checo
+欧元	Euro	euro	Euro	ユーロ	유로	euro	euro
+英镑	British Pound	livre sterling	Britisches Pfund	英国ポンド	영국 파운드	sterlina britannica	libra esterlina
+美元	US Dollar	dollar des États-Unis	US-Dollar	米ドル	미국 달러	dollaro statunitense	dólar estadounidense
+人民币	Chinese Yuan	yuan renminbi chinois	Renminbi Yuan	中国人民元	중국 위안화	yuan cinese	yuan renminbi
+港币	Hong Kong Dollar	dollar de Hong Kong	Hongkong-Dollar	香港ドル	홍콩 달러	dollaro di Hong Kong	dólar hongkonés
+印度卢比	Indian Rupee	roupie indienne	Indische Rupie	インド ルピー	인도 루피	rupia indiana	rupia india
+越南盾	Vietnamese Dong	dông vietnamien	Vietnamesischer Dong	ベトナム ドン	베트남 동	dong vietnamita	dong vietnamita
+游戏 UID	Game UID	UID du jeu	Spiel-UID	ゲーム UID	게임 UID	UID gioco	UID del juego
+存档 ID	Save ID	ID de partie	Spielstand-ID	セーブ ID	세이브 ID	ID salvataggio	ID de partida
+合同至	Until	Fin	Bis	満了	만료	Fino al	Hasta
+出生于	Born	Né le	Geboren	生年月日	출생	Nascita	Nacimiento
+到任	Joined	Arrivée	Seit	就任	부임	Arrivo	Llegada
+个月	mo.	mois	Mon.	か月	개월	mesi	meses
+手动选择	Manual	Manuel	Manuell	手動	수동	Manuale	Manual
+已修改	Edited	Modifié	Geändert	変更済み	수정됨	Modificato	Modificado
+估算联动	Estimate	Estimation	Schätzung	推定	추정	Stima	Estimación
+保留现有岗位。	Same job.	Même poste.	Gleiche Stelle.	役職維持。	직책 유지.	Stesso ruolo.	Mismo cargo.
+签约	Signed	Signature	Unterschrift	署名	서명	Firma	Firma
+点击姓名	Choose an existing name. Only the selected part changes.	Choisissez un nom existant. Seule la partie sélectionnée change.	Vorhandenen Namen wählen. Nur der gewählte Teil ändert sich.	既存の名前から選択。選択箇所のみ変更します。	기존 이름 중 선택한 부분만 변경됩니다.	Scegli un nome esistente. Cambia solo la parte selezionata.	Elige un nombre existente. Solo cambia la parte seleccionada.
+仅全名	Only the full name changes. List names stay unchanged.	Seul le nom complet change, pas la liste.	Nur der vollständige Name ändert sich, nicht der Listenname.	フルネームのみ変更。リスト名は変わりません。	전체 이름만 바뀌며 목록의 이름은 유지됩니다.	Cambia solo il nome completo, non quello in elenco.	Solo cambia el nombre completo, no el de la lista.
+转会目标	First teams only. Managers and directors of football need a vacancy.	Équipes premières. Poste vacant requis pour les managers et directeurs sportifs.	Nur erste Mannschaften. Cheftrainer und Sportdirektoren benötigen freie Stellen.	トップチームのみ。監督とスポーツディレクターは空席が必要です。	1군만 표시. 감독과 단장은 공석 필요.	Solo prime squadre. Serve un posto libero per allenatori e direttori sportivi.	Solo primeros equipos. Se requiere vacante para técnicos y directores deportivos.
+才华	Flair	Inspiration	Flair	ひらめき	천재성	Estro	Talento
+才华（想象力）	Flair	Inspiration	Flair	ひらめき	천재성	Estro	Talento
+意志力	Determination	Détermination	Zielstrebigkeit	意志の強さ	승부욕	Determinazione	Determinación
+意志力（决心）	Determination	Détermination	Zielstrebigkeit	意志の強さ	승부욕	Determinazione	Determinación
+罚点球	Penalties	Penalty	Elfmeter	PK	페널티킥	Rigori	Penaltis
+威严	Discipline	Discipline	Disziplin	規律	기강	Disciplina	Disciplina
+威严（权威）	Discipline	Discipline	Disziplin	規律	기강	Disciplina	Disciplina
+战术指导	Tactics	Tactique	Taktik	戦術	전술	Tattica	Táctica
+与年轻球员共事	Working with youth	Jeunes	Jugendarbeit	若手育成	유소년 육성	Lavoro coi giovani	Trabajo con jóvenes
+青训培养	Working with youth	Jeunes	Jugendarbeit	若手育成	유소년 육성	Lavoro coi giovani	Trabajo con jóvenes
+守门 · 扑救	Shot stopping	Arrêts	Paraden	シュート対応	슈팅 방어	Parate	Paradas
+守门 · 手控球	Handling	Prise de balle	Fangsicherheit	ハンドリング	핸들링	Presa	Blocaje
+门将手控球	Handling	Prise de balle	Fangsicherheit	ハンドリング	핸들링	Presa	Blocaje
+守门 · 分球	GK distribution	Relance	Ballverteilung	配球	배급	Distribuzione	Distribución
+守门	Goalkeeper	Gardien	Torwart	GK	골키퍼	Portiere	Portero
+医生	Club doctor	Médecin	Teamarzt	チーム医師	팀 닥터	Medico	Médico
+运动科学家	Sports scientist	Scientifique du sport	Sportwissenschaftler	スポーツ科学者	스포츠 과학자	Scienziato sportivo	Científico deportivo
+未识别岗位	Unknown	Inconnu	Unbekannt	不明	미확인	Ignoto	Desconocido
+未分配位置	Unassigned	Non affecté	Nicht zugewiesen	未割当	미지정	Non assegnato	Sin asignar
+未设置	Unassigned	Non affecté	Nicht zugewiesen	未割当	미지정	Non assegnato	Sin asignar
+待确认	Pending	En attente	Ausstehend	保留中	보류 중	In attesa	Pendiente
+返回三大团队	Core teams	Pôles clés	Kernteams	主要部門	주요 부서	Gruppi base	Áreas clave
+先选择职员团队	Department	Département	Abteilung	部門	부서	Reparto	Área
+再选择具体岗位	Job	Fonction	Funktion	役職	직책	Incarico	Cargo
+按潜力排序	Potential (PA)	Potentiel (PA)	Potenzial (PA)	潜在能力 PA	잠재 능력 PA	Potenziale (PA)	Potencial (PA)
+按当前能力排序	Current ability (CA)	Niveau actuel (CA)	Aktuelle Stärke (CA)	現在能力 CA	현재 능력 CA	Abilità attuale (CA)	Nivel actual (CA)
+按游戏日期计算年龄，点击排序	Age	Âge	Alter	年齢	나이	Età	Edad
+立即读取当前人物。游戏日期变化时将自动刷新名单。	Refresh	Actualiser	Aktualisieren	再読込	새로고침	Aggiorna	Actualizar
+根据原档中同位置或同岗位数据估算，修改位置或直接输入 CA / PA 不触发联动。	Estimate CA, shift PA equally	Estimer CA, décaler PA	CA schätzen, PA mitziehen	CA 推定・PA も同量調整	CA 추정, PA 동일 조정	Stima CA, adegua PA	Estimar CA, ajustar PA
+清除球员筛选	Clear filters	Effacer les filtres	Filter löschen	条件をクリア	필터 지우기	Cancella filtri	Borrar filtros
+筛选球员位置、年龄、CA 和 PA	Positions, age, CA, PA	Postes, âge, CA, PA	Positionen, Alter, CA, PA	位置・年齢・CA・PA	포지션, 나이, CA, PA	Posizioni, età, CA, PA	Posiciones, edad, CA, PA
+取消连接	Cancel	Annuler	Abbrechen	キャンセル	취소	Annulla	Cancelar
+取消读取	Cancel	Annuler	Abbrechen	キャンセル	취소	Annulla	Cancelar
+上次修改记录	History	Historique	Verlauf	変更履歴	변경 기록	Cronologia	Historial
+未识别游戏币种，默认欧元	Unknown, using EUR	Inconnue, EUR	Unbekannt, EUR	不明、EUR を使用	미확인, EUR 사용	Sconosciuta, EUR	Desconocida, EUR
+按 Enter 或移出输入框确认修改。	Click or press Enter to edit	Cliquez ou appuyez sur Entrée	Klicken oder Eingabetaste drücken	クリックまたは Enter で編集	클릭 또는 Enter로 수정	Clic o Invio per modificare	Clic o Intro para editar
+点击或按 Enter 修改完整金额	Click or press Enter to edit	Cliquez ou appuyez sur Entrée	Klicken oder Eingabetaste drücken	クリックまたは Enter で編集	클릭 또는 Enter로 수정	Clic o Invio per modificare	Clic o Intro para editar
+待保存的修改	Unsaved changes	Modifications non enregistrées	Ungespeicherte Änderungen	未保存の変更	저장하지 않은 변경	Modifiche non salvate	Cambios sin guardar
+本次修改已超出筛选范围	Outside filter range	Hors filtre	Außerhalb des Filters	条件外	필터 범위 밖	Fuori filtro	Fuera del filtro
+当前筛选下无法唯一识别原人物，请重新选择	No matches	Aucun résultat	Keine Treffer	該当なし	결과 없음	Nessun risultato	Sin resultados
+本次会追加语言记录。该功能处于实验阶段，请保留原档，在游戏中载入并推进日期核对。	Experimental. Back up first and pause the game. May cause crashes or corrupt saves.	Expérimental. Faites une copie et mettez en pause. Risque de plantage ou de corruption.	Experimentell. Erst sichern und pausieren. Absturz oder Spielstandschäden möglich.	試験機能。バックアップして一時停止してください。クラッシュやセーブ破損の恐れがあります。	실험 기능입니다. 먼저 백업하고 일시 정지하세요. 충돌 또는 저장 파일 손상 위험이 있습니다.	Sperimentale. Fai una copia e metti in pausa. Rischio di arresti o salvataggi danneggiati.	Experimental. Haz una copia y pausa. Riesgo de cierres o partidas dañadas.
+修改档案全名	Full name	Nom complet	Voller Name	フルネーム	전체 이름	Nome completo	Nombre completo
+另存新档后生效。	Save as	Enregistrer sous	Speichern unter	別名で保存	다른 이름으로 저장	Salva come	Guardar como
+未找到可修改的独立姓名记录	Read only	Lecture seule	Schreibgeschützt	読取専用	읽기 전용	Sola lettura	Solo lectura
+仅支持在线常规合同	Read only	Lecture seule	Schreibgeschützt	読取専用	읽기 전용	Sola lettura	Solo lectura
+从本生涯现有的姓名中选择	Edit name	Modifier le nom	Name ändern	名前変更	이름 수정	Modifica nome	Editar nombre
+搜索当前生涯的语言库并设置熟练度	Add language	Ajouter une langue	Sprache hinzufügen	言語追加	언어 추가	Aggiungi lingua	Añadir idioma
+切换到在线编辑	Live editor	Éditeur en direct	Live-Editor	ライブ編集	실시간 편집	Editor live	Editor en vivo
+等待游戏启动	Connect	Connexion	Verbinden	接続	연결	Connetti	Conectar
+正在查找 FM27…	Connect to FM27	Connexion à FM27	Mit FM27 verbinden	FM27 に接続	FM27 연결	Connetti a FM27	Conectar a FM27
+正在核对版本和生涯…	Syncing…	Synchronisation…	Synchronisierung…	同期中…	동기화 중…	Sincronizzazione…	Sincronizando…
+正在显示人物名单…	Syncing…	Synchronisation…	Synchronisierung…	同期中…	동기화 중…	Sincronizzazione…	Sincronizando…
+游戏正在更新，已暂停编辑。日期和名单稳定后自动刷新。	Syncing…	Synchronisation…	Synchronisierung…	同期中…	동기화 중…	Sincronizzazione…	Sincronizando…
+游戏正在更新，等待自动同步。	Syncing…	Synchronisation…	Synchronisierung…	同期中…	동기화 중…	Sincronizzazione…	Sincronizando…
+正在读取可转入的球队…	Syncing…	Synchronisation…	Synchronisierung…	同期中…	동기화 중…	Sincronizzazione…	Sincronizando…
+正在读取生涯语言库…	Syncing…	Synchronisation…	Synchronisierung…	同期中…	동기화 중…	Sincronizzazione…	Sincronizando…
+游戏已退出。	Disconnected	Déconnecté	Getrennt	切断済み	연결 끊김	Disconnesso	Desconectado
+已断开游戏连接。已应用的修改不会自动恢复。	Disconnected	Déconnecté	Getrennt	切断済み	연결 끊김	Disconnesso	Desconectado
+断开连接	Disconnect	Déconnecter	Trennen	切断	연결 해제	Disconnetti	Desconectar
+未发现可添加的其他语言。	No matches	Aucun résultat	Keine Treffer	該当なし	결과 없음	Nessun risultato	Sin resultados
+未找到符合条件的目标球队。主教练、足球总监只可转入对应岗位空缺的球队。	No matches	Aucun résultat	Keine Treffer	該当なし	결과 없음	Nessun risultato	Sin resultados
+转会记录已回读，正在重新加载名单…	Syncing…	Synchronisation…	Synchronisierung…	同期中…	동기화 중…	Sincronizzazione…	Sincronizando…
+重做游戏修改	Redo	Rétablir	Wiederholen	やり直す	다시 실행	Ripeti	Rehacer
+撤销游戏修改	Undo	Annuler	Zurück	元に戻す	실행 취소	Annulla	Deshacer
+游戏状态已变化，未应用原输入。请核对刷新后的数值。	Game changed. Check the save and reconnect.	Jeu modifié. Vérifiez la partie et reconnectez-vous.	Spiel geändert. Spielstand prüfen und neu verbinden.	ゲーム状態が変わりました。確認して再接続してください。	게임 상태가 바뀌었습니다. 확인 후 다시 연결하세요.	Partita cambiata. Verifica e riconnetti.	La partida cambió. Comprueba y reconecta.
+此操作将直接写入游戏。请确认仍是暂停的同一份生涯。	Pause and check the person and value before writing.	Mettez en pause et vérifiez la personne et la valeur.	Pausieren und Person sowie Wert prüfen.	一時停止し人物と値を確認してください。	일시 정지 후 인물과 값을 확인하세요.	Metti in pausa e verifica persona e valore.	Pausa y comprueba la persona y el valor.
+游戏状态变化，已暂停编辑，等待自动同步。	Syncing…	Synchronisation…	Synchronisierung…	同期中…	동기화 중…	Sincronizzazione…	Sincronizando…
+如何保存在线修改	Saving	Sauvegarde	Speichern	保存方法	저장 방법	Salvataggio	Guardado
+在线修改记录（Ctrl+A 全选，Ctrl+C 复制）	History	Historique	Verlauf	変更履歴	변경 기록	Cronologia	Historial
+未确认主教练	Unknown	Inconnu	Unbekannt	不明	미확인	Ignoto	Desconocido
+已识别执教球队	Club	Club	Verein	所属クラブ	소속팀	Club	Club
+未识别执教球队	Unknown	Inconnu	Unbekannt	不明	미확인	Ignoto	Desconocido
+添加语言（实验）	Add language (experimental)	Ajouter une langue (expérimental)	Sprache hinzufügen (experimentell)	言語追加（試験機能）	언어 추가 (실험용)	Aggiungi lingua (sperimentale)	Añadir idioma (experimental)
+选择目标球队并确认转会（实验）	Choose destination (experimental)	Choisir le club (expérimental)	Zielverein wählen (experimentell)	移籍先を選択（試験機能）	이적 구단 선택 (실험용)	Scegli destinazione (sperimentale)	Elegir destino (experimental)
+最低年龄	Min Age	Min Âge	Min Alter	最小 年齢	최소 나이	Min Età	Mín Edad
+最低CA	Min CA	Min CA	Min CA	最小 CA	최소 CA	Min CA	Mín CA
+最低PA	Min PA	Min PA	Min PA	最小 PA	최소 PA	Min PA	Mín PA
+最高年龄	Max Age	Max Âge	Max Alter	最大 年齢	최대 나이	Max Età	Máx Edad
+最高CA	Max CA	Max CA	Max CA	最大 CA	최대 CA	Max CA	Máx CA
+最高PA	Max PA	Max PA	Max PA	最大 PA	최대 PA	Max PA	Máx PA
+清道夫位置尚未核实，仅供浏览	Sweeper is unverified, read only.	Libéro non vérifié, lecture seule.	Libero ungeprüft, nur Lesen.	スイーパーは未検証のため読取専用です。	스위퍼는 미검증으로 읽기 전용입니다.	Libero non verificato, sola lettura.	Líbero sin verificar, solo lectura.
+编号重复或兼任球员，仅供浏览	Duplicate ID or player/staff role. Read only.	ID en double ou double rôle. Lecture seule.	Doppelte ID oder Spieler mit Zweitrolle. Nur Lesen.	ID 重複または選手兼任のため読取専用です。	ID 중복 또는 선수 겸직으로 읽기 전용입니다.	ID duplicato o doppio ruolo. Sola lettura.	ID duplicado o doble función. Solo lectura.
+未确认当前岗位，仅供浏览	Job not confirmed. Read only.	Poste non confirmé. Lecture seule.	Stelle ungeklärt. Nur Lesen.	役職未確認のため読取専用です。	직책 미확인으로 읽기 전용입니다.	Incarico non confermato. Sola lettura.	Cargo sin confirmar. Solo lectura.
+游戏未设置此属性	Attribute not set in game	Attribut non défini	Attribut nicht gesetzt	ゲームで未設定	게임에서 설정되지 않은 능력치	Attributo non impostato	Atributo sin definir
+游戏日期已回退，请断开并重新连接。	Game date moved back. Reconnect.	Date antérieure. Reconnectez-vous.	Früheres Datum. Neu verbinden.	日付が戻りました。再接続してください。	날짜가 이전으로 돌아갔습니다. 재연결하세요.	Data precedente. Riconnetti.	Fecha anterior. Reconecta.
+检测到重新读档，请断开并重新连接。	Save reloaded. Reconnect.	Partie rechargée. Reconnectez-vous.	Neu geladen. Erneut verbinden.	再ロード検出。再接続してください。	세이브를 다시 불러왔습니다. 재연결하세요.	Partita ricaricata. Riconnetti.	Partida recargada. Reconecta.
+写入结果未确认，已停用编辑。请在游戏中核对并重新连接。	Write unverified. Editing disabled. Check FM and reconnect.	Écriture non vérifiée. Édition désactivée. Vérifiez FM et reconnectez-vous.	Schreiben unbestätigt. Bearbeitung gesperrt. In FM prüfen und neu verbinden.	書込未確認。編集停止。FMで確認して再接続してください。	쓰기 미확인. 편집 중지. FM 확인 후 다시 연결하세요.	Scrittura non verificata. Modifiche disattivate. Controlla FM e riconnetti.	Escritura sin verificar. Edición desactivada. Comprueba FM y reconecta.
+至少保留一个熟练度为 20 的位置，请先设置新的擅长位置。	Set another position to 20 first.	Réglez d’abord un autre poste sur 20.	Erst eine andere Position auf 20 setzen.	先に別の位置を20に設定してください。	다른 포지션을 먼저 20으로 설정하세요.	Prima imposta un’altra posizione a 20.	Pon otra posición en 20 primero.
+周薪（英镑）	Weekly wage (GBP)	Salaire hebdo (GBP)	Wochenlohn (GBP)	週給 (GBP)	주급 (GBP)	Ingaggio sett. (GBP)	Sueldo semanal (GBP)
+参考金额（英镑）	Value (GBP)	Valeur (GBP)	Wert (GBP)	参考額 (GBP)	참고액 (GBP)	Valore (GBP)	Valor (GBP)
+操作失败	Failed	Échec	Fehler	失敗	실패	Errore	Error
+熟练度	Proficiency	Maîtrise	Kenntnis	習熟度	숙련도	Livello	Dominio
+保存失败	Save failed. Check the destination and keep your original.	Échec de sauvegarde. Vérifiez le dossier et gardez l’original.	Speichern fehlgeschlagen. Ziel prüfen und Original behalten.	保存失敗。保存先を確認し元データを保管してください。	저장 실패. 경로를 확인하고 원본을 보관하세요.	Salvataggio fallito. Controlla la destinazione e conserva l’originale.	Error al guardar. Revisa la carpeta y conserva el original.

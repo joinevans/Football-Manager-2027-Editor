@@ -35,6 +35,7 @@ public partial class MainWindow : Window
         public int PA => pa;
         public bool Edited => edited;
         public event PropertyChangedEventHandler? PropertyChanged;
+        public void UpdateLanguage() => PropertyChanged?.Invoke(this, new(nameof(Position)));
         public void Update(int current, int potential, bool dirty)
         {
             ca = current; pa = potential; edited = dirty;
@@ -42,7 +43,7 @@ public partial class MainWindow : Window
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(property));
         }
         public string Name => (Edited ? "●  " : "") + Item.Name;
-        public string Position => (Item.Pending ? "待确认 · " : "") + data.Position(Item);
+        public string Position => (Item.Pending ? Chinese ? "待确认 · " : T("待确认") + " · " : "") + PositionText(data.Position(Item));
         public string ShortName => Initials(Item.Name);
         public string Accent => Palette(Item.Role == Role.Player ? "球员" : Item.Department).Accent;
         public string Tint => Palette(Item.Role == Role.Player ? "球员" : Item.Department).Tint;
@@ -55,11 +56,11 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         InitCurrency();
-        Mode.ItemsSource = Modes;
-        Mode.SelectedIndex = 0;
+        InitLanguage();
         Department.SelectedValuePath = Job.SelectedValuePath = nameof(Choice.Label);
         SizeChanged += (_, _) =>
         {
+            ModeTitle.Visibility = ShowIf(Chinese || ActualWidth >= 1200);
             ListWidth.Width = new GridLength(ActualWidth < 1110 ? 332 : 360);
             Bio.Columns = ActualWidth < 1110 ? 2 : 3;
             Values.Columns = section == "合同" && ActualWidth < 1110 ? 1 : Bio.Columns;
@@ -94,12 +95,12 @@ public partial class MainWindow : Window
         Busy.Visibility = ShowIf(working);
         Progress.Text = message ?? "";
     }
-    void Error(Exception ex) => MessageBox.Show(this, ex.Message, "无法完成操作", MessageBoxButton.OK, MessageBoxImage.Warning);
+    void Error(Exception ex) => MessageBox.Show(this, Diagnostic(ex.Message), T("无法完成操作"), MessageBoxButton.OK, MessageBoxImage.Warning);
     bool CanLeave()
     {
         if (Live != null) return ConfirmDisconnect();
-        return career is not Career { Changes.Count: > 0 } || MessageBox.Show(this, "仍有未保存的修改。确定放弃这些修改吗？",
-            "未保存的修改", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
+        return career is not Career { Changes.Count: > 0 } || MessageBox.Show(this, T("仍有未保存的修改。确定放弃这些修改吗？"),
+            T("未保存的修改"), MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
     }
     void OnClosing(object? sender, CancelEventArgs e)
     {
@@ -110,7 +111,7 @@ public partial class MainWindow : Window
     }
     async void OpenClick(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFileDialog { Filter = "FM 生涯存档|*.fm", Title = "打开存档" };
+        var dialog = new OpenFileDialog { Filter = Chinese ? "FM 生涯存档|*.fm" : "FM27 (*.fm)|*.fm", Title = T("打开存档") };
         if (dialog.ShowDialog(this) == true) await Open(dialog.FileName);
     }
     async void Dropped(object sender, DragEventArgs e)
@@ -123,7 +124,7 @@ public partial class MainWindow : Window
         if (working || Live != null) return;
         CommitFocused();
         if (!CanLeave()) return;
-        SetBusy("正在读取存档并建立人物索引…");
+        SetBusy(T("正在读取存档并建立人物索引…"));
         try
         {
             var result = await Task.Run(() => new Career(file));
@@ -147,7 +148,7 @@ public partial class MainWindow : Window
         {
             FileInfo.Text = file.Club + "    /    " + Path.GetFileName(file.Source);
             FileInfo.ToolTip = file.Source;
-            Version.Text = (file.GameDate is { } date ? $"{date:yyyy-MM-dd}    ·    " : "") + "FM " + file.Version + "    ·    " + file.People.Count.ToString("N0") + " 人";
+            SetFileVersion(file);
         }
         Welcome.Visibility = Visibility.Collapsed;
         Workspace.Visibility = Visibility.Visible;
@@ -155,16 +156,19 @@ public partial class MainWindow : Window
         if (selected != null && selected.Team != home) onlyHome[(int)selected.Role] = false;
         Switch(selected?.Role ?? Role.Player, selected?.Id);
     }
+    void SetFileVersion(Career file) =>
+        Version.Text = (file.GameDate is { } date ? $"{date:yyyy-MM-dd}    ·    " : "") + "FM " + file.Version + "    ·    " + file.People.Count.ToString("N0") + (Chinese ? " 人" : "");
+
     Button Tab(string caption, bool active, Action click, string? icon = null)
     {
         bool primary = icon != null;
         var b = new Button
         {
-            Content = caption,
+            Content = T(caption),
             Tag = icon,
             Padding = primary ? new Thickness(2, 8, 2, 8) : new Thickness(11, 8, 11, 8),
             Margin = primary ? new Thickness(0) : new Thickness(0, 7, 4, 7),
-            FontSize = 14,
+            FontSize = Chinese ? 14 : 12,
             Background = ColorOf(!active ? "#00000000" : primary ? "#183953" : "#DCF6ED"),
             Foreground = ColorOf(!active ? "#51677B" : primary ? "#FFFFFF" : "#00765F"),
             BorderBrush = Brushes.Transparent
@@ -188,17 +192,23 @@ public partial class MainWindow : Window
             var group = target?.Pending == true ? Pending : target?.Department ?? (Mine.IsChecked == true ? Main : All);
             UpdateMenus(group, AnyJob);
         }
-        Navigation.Children.Clear();
-        foreach (var item in Enum.GetValues<Role>())
-            Navigation.Children.Add(Tab(Label(item), role == item, () => Switch(item),
-                item switch { Role.Player => "\uE77B", Role.Staff => "\uE716", _ => "\uE734" }));
-        Mine.Visibility = ShowIf(role != Role.Manager && HasHome);
-        RosterTitle.Text = r == Role.Player ? "姓名 / 位置" : "姓名 / 岗位";
+        BuildNavigation();
         Search.Clear();
         section = "";
         switching = false;
         Filter(id);
         Refresh();
+    }
+
+    void BuildNavigation()
+    {
+        UpdateFilterBar();
+        Navigation.Children.Clear();
+        foreach (var item in Enum.GetValues<Role>())
+            Navigation.Children.Add(Tab(Label(item), role == item, () => Switch(item),
+                item switch { Role.Player => "\uE77B", Role.Staff => "\uE716", _ => "\uE734" }));
+        Mine.Visibility = ShowIf(role != Role.Manager && HasHome);
+        RosterTitle.Text = role == Role.Player ? T("姓名 / 位置") : T("姓名 / 岗位");
     }
 
     void SearchChanged(object sender, TextChangedEventArgs e)
@@ -225,7 +235,7 @@ public partial class MainWindow : Window
         string query = Search.Text.Trim();
         bool Match(Person p) => query.Length == 0 || p.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
             p.FullName.Contains(query, StringComparison.OrdinalIgnoreCase) || p.Id.ToString() == query ||
-            p.Position.Contains(query, StringComparison.OrdinalIgnoreCase) || TeamName(p).Contains(query, StringComparison.OrdinalIgnoreCase);
+            PositionText(p.Position).Contains(query, StringComparison.OrdinalIgnoreCase) || TeamName(p).Contains(query, StringComparison.OrdinalIgnoreCase);
         var team = SelectedTeam;
         var job = SelectedJob;
         bool mine = Mine.IsChecked == true;
@@ -234,18 +244,22 @@ public partial class MainWindow : Window
         if (role == Role.Player && criteria.Active) source = source.Where(p => criteria.Matches(data, p));
         return query.Length == 0 ? source : source.Where(Match);
     }
+    void UpdateCount(int count)
+    {
+        var arrow = ascending ? " ↑" : " ↓";
+        SortAge.Content = Chinese ? "Age" + (sortKey == nameof(Row.Age) ? arrow : "") : T("年龄") + (sortKey == nameof(Row.Age) ? arrow : "");
+        SortCA.Content = "CA" + (sortKey == nameof(Row.CA) ? arrow : "");
+        SortPA.Content = "PA" + (sortKey == nameof(Row.PA) ? arrow : "");
+        string label = sortKey == nameof(Row.Age) ? "年龄" : sortKey;
+        Count.Text = !Chinese ? $"{count:N0}   ·   {T(label)}{arrow}" : $"{count:N0} 人    ·    {label} {(ascending ? "升序" : "降序")}";
+    }
     void Filter(uint? id = null, Person? restore = null)
     {
         if (career == null) return;
         var dirty = (career as Career)?.Changes.Select(c => c.Person).ToHashSet();
         var rows = Query(career, playerFilter)
             .Select(p => new Row(career, p, career.Current(p), career.Potential(p), dirty?.Contains(p) == true)).ToList();
-        var arrow = ascending ? " ↑" : " ↓";
-        SortAge.Content = "Age" + (sortKey == nameof(Row.Age) ? arrow : "");
-        SortCA.Content = "CA" + (sortKey == nameof(Row.CA) ? arrow : "");
-        SortPA.Content = "PA" + (sortKey == nameof(Row.PA) ? arrow : "");
-        string label = sortKey == nameof(Row.Age) ? "年龄" : sortKey;
-        Count.Text = $"{rows.Count:N0} 人    ·    {label} {(ascending ? "升序" : "降序")}";
+        UpdateCount(rows.Count);
         var view = new System.Windows.Data.ListCollectionView(rows);
         if (sortKey == nameof(Row.Age))
             view.SortDescriptions.Add(new SortDescription(nameof(Row.MissingAge), ListSortDirection.Ascending));
@@ -266,7 +280,7 @@ public partial class MainWindow : Window
         else
         {
             Blank();
-            if (restore != null) EmptyMessage.Text = "当前筛选下无法唯一识别原人物，请重新选择";
+            if (restore != null) EmptyMessage.Text = T("当前筛选下无法唯一识别原人物，请重新选择");
         }
     }
     void Blank()
@@ -274,8 +288,8 @@ public partial class MainWindow : Window
         person = null;
         Details.Visibility = Visibility.Collapsed;
         Empty.Visibility = Visibility.Visible;
-        EmptyMessage.Text = role == Role.Staff && Search.Text.Trim().Length == 0 && SelectedJob != AnyJob ?
-            $"未找到「{SelectedJob}」的任职记录" : "未找到匹配记录";
+        EmptyMessage.Text = Chinese && role == Role.Staff && Search.Text.Trim().Length == 0 && SelectedJob != AnyJob ?
+            $"未找到「{SelectedJob}」的任职记录" : T("未找到匹配记录");
         boxes.Clear(); meters.Clear(); preferences.Clear();
         Reset.IsEnabled = LiveRefresh.IsEnabled = false;
     }
@@ -330,9 +344,9 @@ public partial class MainWindow : Window
         {
             var target = person;
             var reason = game.StructureBlock(target);
-            var add = new Button { Content = "添加语言（实验）", Tag = "\uE710", Margin = new Thickness(4),
+            var add = new Button { Content = T("添加语言（实验）"), Tag = "\uE710", Margin = new Thickness(4),
                 Foreground = ColorOf("#007762"), BorderBrush = ColorOf("#8ED6C6"), Background = ColorOf("#E9FAF4"),
-                ToolTip = reason ?? "搜索当前生涯的语言库并设置熟练度", IsEnabled = reason == null };
+                ToolTip = reason != null ? Diagnostic(reason) : T("搜索当前生涯的语言库并设置熟练度"), IsEnabled = reason == null };
             add.Click += (_, _) => ChangeList(target, false);
             Values.Children.Add(add);
         }
@@ -356,6 +370,7 @@ public partial class MainWindow : Window
             "个性" => "隐藏个性值为 1–20，字段次序由存档样本推断。修改不会联动 CA / PA。",
             _ => ""
         };
+        FieldHint.Text = PageHint(FieldHint.Text);
         FieldHint.Visibility = ShowIf(FieldHint.Text.Length > 0);
         Scroll.ScrollToTop();
         Refresh();
@@ -373,7 +388,7 @@ public partial class MainWindow : Window
             MaxLength = f.Kind == Storage.Date ? 10 : Math.Max(3, f.Max.ToString().Length),
             IsUndoEnabled = false,
             Tag = (p, f),
-            ToolTip = "原值 " + f.Format(career.Original(p, f)) + "    ·    " + f.Range
+            ToolTip = T("原值") + " " + f.Format(career.Original(p, f)) + "    ·    " + RangeText(f)
         };
         System.Windows.Automation.AutomationProperties.SetName(box, FieldLabel(f));
         boxes[f] = box;
@@ -384,8 +399,8 @@ public partial class MainWindow : Window
         DockPanel.SetDock(box, Dock.Right); dock.Children.Add(box);
         if (f.Group == "岗位" && Live == null)
         {
-            var radio = new RadioButton { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 7, 0), ToolTip = "首选" + f.Name, GroupName = "PreferredRole" };
-            System.Windows.Automation.AutomationProperties.SetName(radio, "首选" + f.Name);
+            var radio = new RadioButton { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 7, 0), ToolTip = Chinese ? "首选" + f.Name : T(f.Name), GroupName = "PreferredRole" };
+            System.Windows.Automation.AutomationProperties.SetName(radio, Chinese ? "首选" + f.Name : T(f.Name));
             radio.Click += (_, _) => { if (person == p) Apply(((Career)career).Prefer(p, f)); };
             preferences[f] = radio;
             dock.Children.Add(radio);
@@ -393,11 +408,11 @@ public partial class MainWindow : Window
         var label = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, f.Max > 200 ? 6 : 12, 0) };
         label.Children.Add(new TextBlock
         {
-            Text = compact ? ShortLabel(f) : FieldLabel(f),
+            Text = compact && Chinese ? ShortLabel(f) : FieldLabel(f),
             FontWeight = f.Index < 0 ? FontWeights.SemiBold : FontWeights.Normal,
             FontSize = 14,
             TextTrimming = TextTrimming.CharacterEllipsis,
-            ToolTip = f.Kind == Storage.Money ? FieldLabel(f) + "（" + Money.Name + "）" : f.Name
+            ToolTip = !Chinese ? FieldLabel(f) : f.Kind == Storage.Money ? FieldLabel(f) + "（" + Money.Name + "）" : f.Name
         });
         var meter = new ProgressBar
         {
@@ -443,7 +458,7 @@ public partial class MainWindow : Window
             if (box.IsKeyboardFocused && box.Text != f.Format(career.Value(p, f)))
             {
                 Save.IsEnabled = true;
-                Status.Text = "按 Enter 或移出输入框确认修改。";
+                Status.Text = T("按 Enter 或移出输入框确认修改。");
             }
         };
         box.LostKeyboardFocus += (_, _) => Commit(box);
@@ -454,7 +469,7 @@ public partial class MainWindow : Window
         };
     }
 
-    internal static string FieldLabel(Field f) => f.Kind == Storage.Language && f.Min == 0 ? "＋ " + f.Name : f.Name switch
+    internal static string FieldLabel(Field f) => !Chinese ? (f.Kind == Storage.Language && f.Min == 0 ? "+ " : "") + T(f.Kind == Storage.Money ? f.Index == 122 ? "周薪" : "参考金额" : f.Name).Replace("语言 #", T("语言") + " #") : f.Kind == Storage.Language && f.Min == 0 ? "＋ " + f.Name : f.Name switch
     {
         "周薪（英镑）" => "周薪",
         "参考金额（英镑）" => "参考金额",
@@ -479,7 +494,7 @@ public partial class MainWindow : Window
         if (!f.TryParse(box.Text, out int v))
         {
             box.Text = f.Format(old); Refresh();
-            Status.Text = $"{f.Name} 输入要求为{f.Range}，已恢复为 {f.Format(old)}。";
+            Status.Text = !Chinese ? $"{FieldLabel(f)}  {RangeText(f)} → {f.Format(old)}" : $"{f.Name} 输入要求为{f.Range}，已恢复为 {f.Format(old)}。";
             Estimate.Text = Status.Text;
             Estimate.Foreground = ColorOf("#AD4900");
             Estimate.Visibility = Visibility.Visible;
@@ -489,7 +504,7 @@ public partial class MainWindow : Window
         if (old == v) { Refresh(); return; }
         var plan = career.Plan(p, f, v, (AbilityMode)Mode.SelectedIndex);
         Apply(plan.Edits);
-        Estimate.Text = plan.Note;
+        Estimate.Text = Chinese ? plan.Note : plan.Note.Replace("估算联动", T("估算联动")).Replace("超出当前", ">").Replace(" 点", "").Replace("越界", "±").Replace("，限为", " →").Replace("，", ", ");
         Estimate.Foreground = ColorOf(plan.Overflow ? "#AD4900" : "#007768");
         Estimate.Visibility = ShowIf(plan.Note.Length > 0);
     }
@@ -509,7 +524,7 @@ public partial class MainWindow : Window
         else RefreshOnline((LiveSession)career);
         if (person == null) return;
         int gap = career.Potential(person) - career.Current(person);
-        Growth.Text = gap >= 0 ? $"成长空间   +{gap}" : $"CA 超出 PA   {-gap}";
+        Growth.Text = !Chinese ? gap >= 0 ? $"{T("成长空间")} +{gap}" : $"CA > PA (+{-gap})" : gap >= 0 ? $"成长空间   +{gap}" : $"CA 超出 PA   {-gap}";
         Growth.Foreground = ColorOf(gap >= 0 ? "#52697B" : "#AE480D");
         if (preferences.Count > 0)
         {
@@ -526,8 +541,8 @@ public partial class MainWindow : Window
             if (f.Kind == Storage.Money)
             {
                 box.Text = Money.Compact(f, v);
-                box.ToolTip = Money.Detail(v) + (changed ? "    原值 " + Money.Detail(career.Original(person, f)) : "") +
-                    "\n" + (Live?.ReadOnlyReason(person, f) ?? "点击或按 Enter 修改完整金额");
+                box.ToolTip = Money.Detail(v) + (changed ? "    " + T("原值") + " " + Money.Detail(career.Original(person, f)) : "") +
+                    "\n" + (Live?.ReadOnlyReason(person, f) is string lockReason ? Diagnostic(lockReason) : T("点击或按 Enter 修改完整金额"));
             }
             else box.Text = Live != null && v == 0 && f.Min > 0 ? "—" : f.Format(v);
             box.Background = ColorOf(changed ? "#FFF2CB" : "#FFFFFF");
@@ -547,9 +562,9 @@ public partial class MainWindow : Window
                 UpdateFilterBar();
                 if (!playerFilter.Matches(career, person))
                 {
-                    Criteria.Text = "本次修改已超出筛选范围";
+                    Criteria.Text = T("本次修改已超出筛选范围");
                     Criteria.Foreground = ColorOf("#A44D0A");
-                    Criteria.ToolTip = playerFilter.Summary() + "\n保留当前球员，重新筛选时更新名单。";
+                    Criteria.ToolTip = playerFilter.Summary() + (Chinese ? "\n保留当前球员，重新筛选时更新名单。" : "");
                 }
             }
         }
@@ -558,7 +573,7 @@ public partial class MainWindow : Window
     {
         int n = career.Changes.Count;
         Save.IsEnabled = Changes.IsEnabled = n > 0;
-        Changes.Content = $"查看变更（{n}）";
+        Changes.Content = Chinese ? $"查看变更（{n}）" : $"{T("查看变更")} ({n})";
         Undo.IsEnabled = back.Count > 0; Redo.IsEnabled = forward.Count > 0;
         Reset.IsEnabled = career.Changes.Any(c => c.Person == person);
         var bad = career.Changes.Select(c => c.Person).FirstOrDefault(p => career.Current(p) > career.Potential(p));
@@ -567,7 +582,7 @@ public partial class MainWindow : Window
         Status.Foreground = ColorOf(!Save.IsEnabled && n > 0 ? "#AE480D" : "#007767");
         StateIcon.Text = bad != null || invalid != null ? "\uE7BA" : n == 0 ? "\uE73E" : "\uE70F";
         StateIcon.Foreground = Status.Foreground;
-        Status.Text = invalid != null ? invalid.Name + " 的" + career.ContractError(invalid) : bad != null ? $"{bad.Name} 的 CA 超过 PA {career.Current(bad) - career.Potential(bad)} 点，请调整后另存。" : n == 0 ? "没有待保存的修改    ·    原档受保护" : $"已修改 {career.Changes.Select(c => c.Person).Distinct().Count()} 人，共 {n} 项    ·    另存后生效";
+        Status.Text = !Chinese && n > 0 ? invalid != null ? invalid.Name + " · " + T("合同日期") : bad != null ? $"{bad.Name} CA > PA" : $"{T("已修改")} · {n}" : invalid != null ? invalid.Name + " 的" + career.ContractError(invalid) : bad != null ? $"{bad.Name} 的 CA 超过 PA {career.Current(bad) - career.Potential(bad)} 点，请调整后另存。" : n == 0 ? T("没有待保存的修改    ·    原档受保护") : $"已修改 {career.Changes.Select(c => c.Person).Distinct().Count()} 人，共 {n} 项    ·    另存后生效";
     }
     void History(bool redo)
     {
@@ -608,23 +623,23 @@ public partial class MainWindow : Window
             if (Live != null) ShowLiveLog(Live);
             return false;
         }
-        var dialog = new Window { Owner = this, Title = save ? "确认另存新档" : "待保存的修改", Width = 610, Height = 440, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = ColorOf("#F1F4F8"), FontFamily = FontFamily, FontSize = 14 };
+        var dialog = new Window { Owner = this, Title = save ? T("确认另存新档") : T("待保存的修改"), Width = 610, Height = 440, WindowStartupLocation = WindowStartupLocation.CenterOwner, Background = ColorOf("#F1F4F8"), FontFamily = FontFamily, FontSize = 14 };
         dialog.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/FmEditor;component/Theme.xaml", UriKind.Relative) });
         var root = new DockPanel { Margin = new Thickness(18) };
         dialog.Content = root;
-        var head = new TextBlock { Text = $"{career!.Changes.Count} 项变更    ·    {Path.GetFileName(career.Source)}", FontSize = 16, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 14) };
+        var head = new TextBlock { Text = !Chinese ? $"{T("查看变更")} ({career.Changes.Count}) · {Path.GetFileName(career.Source)}" : $"{career!.Changes.Count} 项变更    ·    {Path.GetFileName(career.Source)}", FontSize = 16, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 14) };
         DockPanel.SetDock(head, Dock.Top); root.Children.Add(head);
         var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, 0, 0) };
         DockPanel.SetDock(actions, Dock.Bottom); root.Children.Add(actions);
-        actions.Children.Add(new Button { Content = "返回编辑", IsCancel = true });
+        actions.Children.Add(new Button { Content = T("返回编辑"), IsCancel = true });
         if (save)
         {
-            var ok = new Button { Content = "选择保存位置", Style = (Style)FindResource("Action"), Margin = new Thickness(10, 0, 0, 0) };
+            var ok = new Button { Content = T("选择保存位置"), Style = (Style)FindResource("Action"), Margin = new Thickness(10, 0, 0, 0) };
             ok.Click += (_, _) => dialog.DialogResult = true; actions.Children.Add(ok);
         }
         if (career.Changes.Any(c => c.Field.Kind == Storage.Language && c.Before == 0))
         {
-            var warning = new TextBlock { Text = "本次会追加语言记录。该功能处于实验阶段，请保留原档，在游戏中载入并推进日期核对。", Foreground = ColorOf("#A44D0A"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) };
+            var warning = new TextBlock { Text = T("本次会追加语言记录。该功能处于实验阶段，请保留原档，在游戏中载入并推进日期核对。"), Foreground = ColorOf("#A44D0A"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) };
             DockPanel.SetDock(warning, Dock.Top); root.Children.Add(warning);
         }
         var list = new ListBox { ItemsSource = career.Changes.OrderBy(c => c.Person.Name).Select(c => $"{c.Person.Id}    {ChangeText(c)}").ToList() };
@@ -640,21 +655,21 @@ public partial class MainWindow : Window
         var original = career.Source;
         var picker = new SaveFileDialog
         {
-            Filter = "FM 生涯存档|*.fm",
+            Filter = Chinese ? "FM 生涯存档|*.fm" : "FM27 (*.fm)|*.fm",
             DefaultExt = ".fm",
             InitialDirectory = Path.GetDirectoryName(original),
-            FileName = Path.GetFileNameWithoutExtension(original) + "_修改版.fm",
+            FileName = Path.GetFileNameWithoutExtension(original) + (Chinese ? "_修改版.fm" : "_edited.fm"),
             OverwritePrompt = false
         };
         if (picker.ShowDialog(this) != true) return;
-        SetBusy("正在另存并逐项回读校验…");
+        SetBusy(T("正在另存并逐项回读校验…"));
         try
         {
             string destination = picker.FileName;
             await Task.Run(() => career.SaveAs(destination));
             var next = await Task.Run(() => new Career(destination));
             Attach(next, person);
-            Status.Text = "新档已生成，回读通过。请在 FM27 中载入核对。";
+            Status.Text = T("新档已生成，回读通过。请在 FM27 中载入核对。");
         }
         catch (Exception ex) { Error(ex); }
         finally { SetBusy(null); }
