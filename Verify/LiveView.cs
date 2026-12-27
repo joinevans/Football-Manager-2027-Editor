@@ -65,11 +65,17 @@ internal static class LiveView
         Call("Attach", session, null);
         View("read");
         var primary = session.People.Single(p => p.Id == 10001);
+        var scan = (TextBlock)w.FindName("ScanSummary");
+        Check(scan.Text.Contains("已扫描 3") && scan.Text.Contains("已识别 3") && scan.Text.Contains("已跳过 0") &&
+            ((TextBlock)w.FindName("Count")).Text.Contains("当前显示 2") && scan.ToolTip.ToString()!.Contains("出生日期 / UID 1"),
+            "scanned roster and home filter counts are separate");
         var snapshot = Career.Fields(primary).Select(x => session.Value(primary, x)).ToArray();
         foreach (int lang in Enumerable.Range(1, 7).Append(0))
         {
             w.SetLanguage(lang);
             View("language-" + I18n.Codes[lang], 1040, 740);
+            Check(scan.Text.Contains(I18n.T("已扫描")) && scan.Text.Contains(I18n.T("已跳过")),
+                "localized scan summary " + I18n.Codes[lang]);
             var nav = (Panel)w.FindName("Navigation");
             Check((string)((Button)nav.Children[0]).Content == I18n.Catalog["球员"][lang] &&
                 (string)Button("Save").Content == I18n.Catalog["保存说明"][lang] &&
@@ -268,6 +274,31 @@ internal static class LiveView
         Check(results.Items.Count == 0 && !next.IsEnabled, "stale selection cleared");
         picker.Close();
 
+        var originalNames = new PersonNames("Abdellah", "Ouazane", "", "");
+        w.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () =>
+        {
+            var dialog = w.OwnedWindows.OfType<LiveDialog>().Single();
+            try
+            {
+                var inputs = ((Panel)dialog.FindName("NameInputs")).Children.OfType<DockPanel>()
+                    .Select(row => row.Children.OfType<TextBox>().Single()).ToArray();
+                var confirm = (Button)dialog.FindName("Confirm");
+                Check(inputs.Length == 4 && !confirm.IsEnabled && inputs[0].Text == "Abdellah" &&
+                    !((Panel)dialog.FindName("Picker")).IsVisible, "direct name entry replaces the name picker");
+                inputs[0].Text = " ";
+                Check(!confirm.IsEnabled, "empty first name cannot be submitted");
+                inputs[0].Text = "新名字";
+                inputs[1].Text = "Müller";
+                inputs[2].Text = "Sora";
+                inputs[3].Text = "新名字 Müller";
+                Check(confirm.IsEnabled && ((TextBlock)dialog.FindName("Info")).Text.Contains("Sora"), "typed name preview");
+                confirm.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            }
+            finally { if (dialog.IsVisible) dialog.Close(); }
+        });
+        Check(LiveDialog.EditNames(w, primary, originalNames) == new PersonNames("新名字", "Müller", "Sora", "新名字 Müller"),
+            "all four typed name fields submitted together");
+
         var firstGame = new GameInstance(100, DateTime.Today, "27.2.1");
         var secondGame = new GameInstance(101, DateTime.Today.AddHours(1), "27.2.1");
         static void DoubleClick(Control target, MouseButton button) =>
@@ -306,6 +337,26 @@ internal static class LiveView
             ((Button)d.FindName("Confirm")).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent))) == firstGame,
             "connect button still works");
         w.Close();
+        foreach (bool contract in new[] { true, false })
+        {
+            using var youth = LiveFixture.YouthSample(contract);
+            w = new MainWindow();
+            Call("Attach", youth, null);
+            find = (TextBox)w.FindName("Search");
+            find.Text = "10001";
+            Page("档案");
+            View(contract ? "youth-transfer" : "youth-no-contract");
+            foreach (int lang in Enumerable.Range(0, 8))
+            {
+                w.SetLanguage(lang);
+                var buttons = ((Panel)w.FindName("Bio")).Children.OfType<Button>()
+                    .Select(System.Windows.Automation.AutomationProperties.GetName).ToArray();
+                Check(buttons.Contains(I18n.T("所属球队")) == contract && buttons.Contains(I18n.T("周薪")) == contract &&
+                    (contract || ((TextBlock)w.FindName("FieldHint")).Text.Contains(I18n.T("没有可转移的合同，请先在游戏中签约。"))),
+                    $"youth profile contract={contract} {I18n.Codes[lang]}");
+            }
+            w.Close();
+        }
         app.Shutdown();
     }
 }

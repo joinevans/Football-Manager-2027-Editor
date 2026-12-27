@@ -85,6 +85,16 @@ public sealed partial class LiveSession
         return null;
     }
 
+    public string? TransferBlock(Person p)
+    {
+        if (StructureBlock(p) is { } reason) return reason;
+        var expiry = details[p].Keys.FirstOrDefault(f => f.Index == 121);
+        if (expiry == null) return entries[p].Identity.Contract == 0
+            ? "没有可转移的合同，请先在游戏中签约。"
+            : "无法核对合同或所属梯队，请检查租借状态和合同日期。";
+        return details[p][expiry].Locked;
+    }
+
     Entry CheckOriginal(Person p)
     {
         if (StructureBlock(p) is { } reason) throw new InvalidOperationException(reason);
@@ -104,7 +114,9 @@ public sealed partial class LiveSession
         var directory = new GameReader(memory);
         if (transfer)
         {
-            var source = reader.Employer(e);
+            if (TransferBlock(person) is { } reason) throw new InvalidOperationException(reason);
+            var expiry = details[person].Single(pair => pair.Key.Index == 121).Value;
+            var source = reader.Employer(e, person.Role == Role.Player, expiry.EmployerTeam, out _);
             destinations ??= directory.Clubs(token);
             return destinations.Values.Where(c => c.Gender == source.Gender && c.Id != source.Id && directory.Vacant(c, person.JobCode))
                 .OrderBy(c => c.Name).Select(c => new LiveOption(c.Id, c.Name, $"一线队    ·    UID {c.Id}")).ToArray();
@@ -117,6 +129,7 @@ public sealed partial class LiveSession
 
     public void Transfer(Person p, LiveOption choice)
     {
+        if (TransferBlock(p) is { } reason) throw new InvalidOperationException(reason);
         if (destinations == null || !destinations.TryGetValue(choice.Id, out var club) || club.Name != choice.Name)
             throw new InvalidOperationException("请重新选择目的球队。");
         var e = CheckOriginal(p);

@@ -34,6 +34,8 @@ public sealed partial class LiveSession : IPersonSource, IDisposable
     public DateOnly? GameDate => world.Date;
     public string Version => memory.Build == GameBuild.Steam ? "Steam 27314995" : "Game Pass 0.9.2701.0";
     public string Summary => roster.Summary;
+    public RosterStats PlayerStats => roster.Players;
+    public RosterStats StaffStats => roster.Staff;
     public IReadOnlyList<string> History => history;
     public Func<int, string>? MoneyForLog { get; set; }
     public bool CanEdit => !Invalidated && !NeedsRefresh && WriteBlock == null;
@@ -199,7 +201,7 @@ public sealed partial class LiveSession : IPersonSource, IDisposable
     public void Apply(Person p, Field f, int value)
     {
         if (ReadOnlyReason(p, f) is { } reason) throw new InvalidOperationException(reason);
-        if (value < f.Min || value > f.Max || f is LiveNameField part && value > part.Count)
+        if (value < f.Min || value > f.Max)
             throw new ArgumentOutOfRangeException(nameof(value), f.Range);
         if (Value(p, f) == value) return;
         Detail? extra = f.Index >= 100 ? details[p][f] : null;
@@ -241,6 +243,7 @@ public sealed partial class LiveSession : IPersonSource, IDisposable
     void Commit(EditRecord t, string action)
     {
         var (p, f, before, after, extra) = t;
+        if (f is NameEdit name) { CommitNames(p, name, before, action); return; }
         if (ReadOnlyReason(p, f) is { } reason) throw new InvalidOperationException(reason);
         if (f.Index == -1 && after > Potential(p) || f.Index == -2 && after < Current(p))
             throw new InvalidOperationException("CA 不能高于 PA。提高能力时请先提高 PA，降低上限时请先降低 CA。");
@@ -286,18 +289,8 @@ public sealed partial class LiveSession : IPersonSource, IDisposable
                 throw new InvalidOperationException("至少保留一个熟练度为 20 的位置，请先设置新的擅长位置。");
         }
         var identity = target.Identity;
-        byte[] payload;
-        if (f is LiveNameField name)
-        {
-            var replacement = reader.Rename(identity, name, before, after);
-            identity = replacement.Identity;
-            payload = BitConverter.GetBytes(replacement.Address);
-        }
-        else
-        {
-            if (f.Index == 105) identity = identity with { Birthday = DateOnly.FromDayNumber(Display(f, after)) };
-            payload = BitConverter.GetBytes(after);
-        }
+        if (f.Index == 105) identity = identity with { Birthday = DateOnly.FromDayNumber(Display(f, after)) };
+        byte[] payload = BitConverter.GetBytes(after);
         string label = $"{world.Date:yyyy-MM-dd}  {DateTime.Now:HH:mm:ss}  {action}  {p.Name} ({p.Id})  {f.Name}  {f.Format(Display(f, before))} → {f.Format(Display(f, after))}";
         if (f.Kind == Storage.Money && MoneyForLog is { } format)
             label += $"    ({format(before)} → {format(after)})";
@@ -313,7 +306,6 @@ public sealed partial class LiveSession : IPersonSource, IDisposable
                 extra is { } previous && !MatchDetails(p, result, f, previous with { Raw = after }))
                 throw new IOException("回读与目标值不一致，或其他属性同时发生变化。");
             if (f.Index == 105) p.Birthday = result.Identity.Birthday;
-            if (f is LiveNameField part) reader.UpdateName(p, result.Identity, part, after);
             originals.TryAdd((p, f), Display(f, before));
             if (extra is { } old) details[p][f] = old with { Raw = after };
             result.Ratings.CopyTo(prior, 0);

@@ -41,11 +41,27 @@ internal sealed partial class GameReader
         return found.GroupBy(c => c.Id).Where(g => g.Count() == 1).ToDictionary(g => g.Key, g => g.Single());
     }
 
-    public Destination Employer(Entry entry)
+    ulong[] ClubTeams(Destination club)
     {
-        if (!Valid(entry.Identity.Team) || ReadDestination(0, Pointer(entry.Identity.Team + 0x30)) is not { } club ||
-            entry.Identity.Team != club.Team)
-            throw new InvalidOperationException("当前仅支持有有效一线队合同的球员和职员。");
+        var teams = ListAt(club.Club + 0x18, 64).Items;
+        if (teams.FirstOrDefault() != club.Team || teams.Any(t => Pointer(t + 0x30) != club.Club))
+            throw new InvalidOperationException("俱乐部梯队无法核对。");
+        return teams;
+    }
+
+    // A youth player can play for a different squad from the one holding the contract.
+    // Verify the two actual team objects, never infer ownership from age or club name.
+    public Destination Employer(Entry entry, bool player, ulong employer, out ulong[] teams)
+    {
+        ulong playing = entry.Identity.Team;
+        if (!Valid(playing) || !Valid(employer) ||
+            ReadDestination(0, Pointer(playing + 0x30)) is not { } club ||
+            (!player && (playing != club.Team || employer != playing)))
+            throw new InvalidOperationException("无法确认所属球队或签约球队。");
+        teams = ClubTeams(club);
+        if (!teams.Contains(playing) || !teams.Contains(employer) ||
+            Pointer(playing) != memory.Module + TeamClass || Pointer(employer) != memory.Module + TeamClass)
+            throw new InvalidOperationException("实际梯队和签约球队不属于同一俱乐部，或梯队无法核对。");
         return club;
     }
 
@@ -58,29 +74,22 @@ internal sealed partial class GameReader
 
     public void PlanTransfer(ListChanges plan, Entry entry, Person p, Destination target, DateOnly today)
     {
-        var source = Employer(entry);
         var id = entry.Identity;
         ulong contract = id.Contract;
         bool player = p.Role == Role.Player;
-        if (source.Club == target.Club || source.Gender != target.Gender ||
-            Pointer(target.Slot) != target.Club || ReadDestination(target.Slot, target.Club) != target)
-            throw new InvalidOperationException("目标一线队不匹配，请重新选择。");
         ulong owner = entry.Address + (player ? 0x288UL : p.Role == Role.Manager ? 0x440UL : 0x100UL);
         var c = new byte[0x5E];
         if (!TryRead(contract, c) || Ptr(c) != memory.Module + ContractClass ||
-            Ptr(c, 8) != owner || Ptr(c, 0x10) != source.Team || Ptr(c, 0x18) != source.Team ||
+            Ptr(c, 8) != owner || Ptr(c, 0x10) != Ptr(c, 0x18) || (c[0x57] & 2) != 0 ||
             c[0x26] != (player ? 1 : p.JobCode) || Date(c, 0x44) is not { } signed || signed > today ||
             Date(c, 0x48) is not { } expiry || expiry < today)
-            throw new InvalidOperationException("合同不满足条件。仅支持生效中的常规一线队合同，不支持租借或兼任。");
+            throw new InvalidOperationException("仅支持生效中的常规合同，不支持租借或兼任。");
 
-        ulong[] ClubTeams(Destination club)
-        {
-            var teams = ListAt(club.Club + 0x18, 64).Items;
-            if (teams.FirstOrDefault() != club.Team || teams.Any(t => Pointer(t + 0x30) != club.Club))
-                throw new InvalidOperationException("俱乐部梯队无法核对。");
-            return teams;
-        }
-        var oldTeams = ClubTeams(source);
+        ulong employer = Ptr(c, 0x10);
+        var source = Employer(entry, player, employer, out var oldTeams);
+        if (source.Club == target.Club || source.Gender != target.Gender ||
+            Pointer(target.Slot) != target.Club || ReadDestination(target.Slot, target.Club) != target)
+            throw new InvalidOperationException("目标一线队不匹配，请重新选择。");
         var newTeams = ClubTeams(target);
         ulong person = entry.Address;
         if (player)
@@ -92,12 +101,12 @@ internal sealed partial class GameReader
                 if (Pointer(team + 0x88) == owner) plan.Link(team + 0x88, owner, 0);
                 if (Pointer(team + 0x90) == owner) plan.Link(team + 0x90, owner, 0);
                 var squad = ListAt(team + 0x38);
-                if (team == source.Team || squad.Items.Contains(person)) plan.Remove(squad, person);
+                if (team == id.Team || squad.Items.Contains(person)) plan.Remove(squad, person);
             }
             if (newTeams.Any(t => ListAt(t + 0x38).Items.Contains(person)))
                 throw new InvalidOperationException("新俱乐部名单已有此球员。");
             plan.Append(ListAt(target.Team + 0x38), person);
-            plan.Link(person + 0x130, source.Team, target.Team);
+            plan.Link(person + 0x130, id.Team, target.Team);
             plan.Replace(contract + 0x5D, [c[0x5D]], [255]);
             plan.Replace(contract + 0x57, [c[0x57]], [(byte)(c[0x57] & ~3)]);
             byte[] start = new byte[4];
@@ -132,8 +141,8 @@ internal sealed partial class GameReader
                 throw new InvalidOperationException("存在未确认的职务或兼任，请在游戏中处理。");
         }
 
-        plan.Link(contract + 0x10, source.Team, target.Team);
-        plan.Link(contract + 0x18, source.Team, target.Team);
+        plan.Link(contract + 0x10, employer, target.Team);
+        plan.Link(contract + 0x18, employer, target.Team);
         foreach (int offset in new[] { 0x44, 0x4C })
             if (Date(c, offset) != null) UpdateDate(contract + (uint)offset, c[offset..(offset + 4)]);
 

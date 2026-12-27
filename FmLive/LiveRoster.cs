@@ -11,6 +11,8 @@ internal sealed class LiveRoster
     public IReadOnlyList<Person> People { get; }
     public Person? Manager { get; }
     public string Summary { get; }
+    public RosterStats Players { get; }
+    public RosterStats Staff { get; }
     public string? WriteBlock { get; }
     readonly Entry[] sentinels;
 
@@ -18,11 +20,13 @@ internal sealed class LiveRoster
     {
         Reader = new(memory);
         World = world;
-        Entries = Reader.LoadPeople(world, token, progress);
+        Entries = Reader.LoadPeople(world, token, progress, out var playerStats, out var staffStats);
+        Players = playerStats;
+        Staff = staffStats;
         token.ThrowIfCancellationRequested();
         People = Entries.Keys.ToArray();
-        int players = People.Count(p => p.Role == Role.Player);
-        int staff = People.Count - players;
+        int players = Players.Recognized;
+        int staff = Staff.Recognized;
         Summary = $"球员 {players:N0}/{world.Players.Count:N0}   职员 {staff:N0}/{world.Staff.Count:N0}";
         var managers = People.Where(p => p.Role == Role.Manager).ToArray();
         Manager = managers.Length == 1 ? managers[0] : null;

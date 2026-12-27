@@ -105,6 +105,8 @@
          <CheckBox x:Name="Mine" DockPanel.Dock="Right" Content="{DynamicResource UI.仅看本队}" VerticalContentAlignment="Center" Click="FilterClick"/>
          <TextBlock Style="{StaticResource Caption}" x:Name="Count"/>
         </DockPanel>
+        <TextBlock x:Name="ScanSummary" Visibility="Collapsed" Margin="2,0,1,8" Style="{StaticResource Caption}"
+                   TextWrapping="Wrap" TextTrimming="None" FontSize="12"/>
        </StackPanel>
        <Border DockPanel.Dock="Top" Background="#F5F8FB" BorderBrush="#E7EDF3" BorderThickness="0,1" Padding="20,2,31,2" Margin="0,0,0,4">
         <DockPanel>

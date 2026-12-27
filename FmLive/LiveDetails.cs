@@ -3,7 +3,8 @@ using FmSave;
 namespace FmLive;
 
 // Snapshot of one known field. Keep the pointed-to object identity as well as the value.
-internal readonly record struct Detail(ulong Address, int Size, int Raw, ulong Owner = 0, string? Locked = null);
+internal readonly record struct Detail(ulong Address, int Size, int Raw, ulong Owner = 0, string? Locked = null,
+    ulong EmployerTeam = 0);
 
 internal sealed partial class GameReader
 {
@@ -59,7 +60,6 @@ internal sealed partial class GameReader
                 for (int i = 0; i < RuntimeRoles.Length; i++)
                     fields.Add(new("岗位", RuntimeRoles[i], 130 + i, 1), new(roles + (uint)i, 1, b[i], roles, i == 8 ? "董事会偏好仅供浏览" : null));
         }
-        ReadNames(fields, person, entry.Identity);
         ReadContract(fields, entry, person, player, today);
         ReadLanguages(fields, person);
         return fields;
@@ -70,10 +70,18 @@ internal sealed partial class GameReader
         var id = entry.Identity;
         ulong contract = id.Contract;
         Span<byte> c = stackalloc byte[0x58];
-        if (!Valid(id.Team) || !TryRead(contract, c) || Ptr(c, 8) != person || Ptr(c, 0x10) != id.Team ||
+        if (!Valid(id.Team) || !TryRead(contract, c) || Ptr(c, 8) != person ||
             c[0x26] != (player ? 1 : id.Job) || c[0x26] == 0 ||
             Date(c, 0x44) is not { } signed || Date(c, 0x48) is not { } expiry || signed > expiry) return;
-        string? locked = today < signed || today > expiry || (c[0x57] & 2) != 0
+        ulong employer = Ptr(c, 0x10);
+        if (employer != id.Team)
+        {
+            if (!player || entry.Dual || Ptr(c) != memory.Module + ContractClass || Ptr(c, 0x18) != employer) return;
+            // A missing or inconsistent youth squad must not hide the rest of the profile.
+            try { Employer(entry, player, employer, out _); }
+            catch (Exception ex) when (ex is IOException or InvalidDataException or InvalidOperationException) { return; }
+        }
+        string? locked = today < signed || today > expiry || (c[0x57] & 2) != 0 || (player && Ptr(c, 0x18) != employer)
             ? "不在有效期内或存在租借标记，仅供浏览" : null;
         int min = new DateOnly(1901, 1, 1).DayNumber, max = new DateOnly(2199, 12, 31).DayNumber;
         Span<byte> start = stackalloc byte[4];
@@ -86,7 +94,7 @@ internal sealed partial class GameReader
         fields.Add(new("合同", "签约日期", 123, 1, min, max, Storage.Date),
             new(contract + 0x44, 4, BitConverter.ToInt32(c[0x44..]), contract, locked));
         fields.Add(new("合同", "合同到期", 121, 1, min, max, Storage.Date),
-            new(contract + 0x48, 4, BitConverter.ToInt32(c[0x48..]), contract, locked));
+            new(contract + 0x48, 4, BitConverter.ToInt32(c[0x48..]), contract, locked, employer));
         int wage = BitConverter.ToInt32(c[0x20..]);
         if (wage is >= 0 and <= 10000000)
             fields.Add(new("合同", "周薪（英镑）", 122, 1, 0, 10000000, Storage.Money),

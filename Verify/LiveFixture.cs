@@ -240,6 +240,30 @@ internal sealed class LiveFixture : IGameMemory
     public static LiveSession Sample(out LiveFixture fixture) =>
         LiveSession.Load(fixture = new LiveFixture(GameBuild.Steam), CancellationToken.None);
 
+    // The club holds the contract, but its U18 team alone lists the player.
+    ulong YouthSquad()
+    {
+        ulong club = At(home + 0x30), youth = Allocate(0x100);
+        Ptr(youth, At(home));
+        Bytes(youth + 0x28, 1)[0] = 2;
+        Ptr(youth + 0x30, club);
+        ListAt(club + 0x18, home, youth);
+        ListAt(home + 0x38, At(At(home + 0x38) + 8));
+        ListAt(youth + 0x38, player);
+        Ptr(youth + 0x90, player + 0x288);
+        Ptr(player + 0x130, youth);
+        Word(player + 0x312, 2009);
+        return youth;
+    }
+
+    public static LiveSession YouthSample(bool contract)
+    {
+        var m = new LiveFixture(GameBuild.Steam);
+        m.YouthSquad();
+        if (!contract) m.Ptr(m.player + 0x330, 0);
+        return LiveSession.Load(m, default);
+    }
+
     internal void Advance(ushort day, ushort ability = 148)
     {
         Word(gameDate, day);
@@ -370,9 +394,8 @@ internal sealed class LiveFixture : IGameMemory
             Roundtrip(manager, "签约日期", new DateOnly(2025, 7, 1).DayNumber, new DateOnly(2025, 7, 2).DayNumber, PointerAt(memory.coach + 0x4E8) + 0x44, 4);
             Roundtrip(player, "出生日期", new DateOnly(2001, 1, 29).DayNumber, new DateOnly(2004, 2, 29).DayNumber, memory.player + 0x310, 4);
             Roundtrip(manager, "出生日期", new DateOnly(1981, 1, 29).DayNumber, new DateOnly(1987, 7, 18).DayNumber, memory.coach + 0x4C8, 4);
-            var first = Career.Fields(manager).OfType<LiveNameField>().Single(x => x.Index == 150);
-            int newKey = first.Find("Bukayo").Single();
-            session.Apply(manager, first, newKey);
+            var names = session.GetNames(manager);
+            session.Rename(manager, names, names with { First = "Bukayo" });
             session.Refresh(manager);
             Check(manager.Name == "Bukayo 教练" && people[10002].Name == "Bukayo Saka" &&
                 memory.writes[^1] == (memory.coach + 0x490, 8), "live manager existing name only");
@@ -391,6 +414,185 @@ internal sealed class LiveFixture : IGameMemory
                 "live staff traits and roles");
             FaultCases(build);
             ListCases(build);
+            YouthCases(build);
+            NameCases(build);
+            CountCases(build);
+        }
+    }
+
+    ulong NameTable(int part, ulong model)
+    {
+        ulong at = playersHeader - 0x38 + (ulong)part * 8;
+        regions.Add(at, new byte[8]);
+        ulong table = Allocate(24), start = Allocate(104 * 8);
+        Ptr(at, table);
+        Ptr(table, start);
+        Ptr(table + 8, start + 800);
+        Ptr(table + 16, start + 832);
+        for (uint i = 0; i < 100; i++)
+        {
+            var item = i == 7 ? model : NameRecord("Entry" + i);
+            Id(item + 8, i);
+            Word(item + 12, 139);
+            Word(item + 14, 1);
+            Ptr(start + i * 8, item);
+        }
+        return table;
+    }
+
+    static void NameCases(GameBuild build)
+    {
+        using var m = new LiveFixture(build);
+        ulong person = m.coach + 0x440;
+        ulong first = m.At(person + 0x50), last = m.At(person + 0x58);
+        ulong guest = m.At(m.At(m.playersHeader) + 8);
+        m.Ptr(guest + 0x2E0, last);
+        ulong a = m.NameTable(0, first), b = m.NameTable(1, last), c = m.NameTable(2, m.NameRecord("Alias"));
+        using var s = LiveSession.Load(m, default);
+        var p = s.Manager!;
+        s.Refresh(p);
+        var old = s.GetNames(p);
+        var changed = new PersonNames("Renée", "新姓", "テスト", "Renée 新姓");
+        Reject(() => s.Rename(p, old, old with { First = " " }));
+        Reject(() => s.Rename(p, old, old with { First = "A\nB" }));
+        Reject(() => s.Rename(p, old, old with { Last = new string('中', 27) }));
+        Reject(() => s.Rename(p, old, old with { Common = "\uD800" }));
+        s.Rename(p, old, old with { First = " 云 " });
+        Check(m.writes.Count == 0, "name input validates UTF-8 bytes, blanks, controls and no-op");
+        m.Ptr(c + 16, m.At(c + 8));
+        Reject(() => s.Rename(p, old, changed));
+        m.Ptr(c + 16, m.At(c + 8) + 32);
+        m.Id(last + 8, 8);
+        Reject(() => s.Rename(p, old, changed));
+        m.Id(last + 8, 7);
+        Check(m.writes.Count == 0, "name tables require both capacity and correct model ID");
+        var before = m.regions.ToDictionary(kv => kv.Key, kv => kv.Value.ToArray());
+        m.dropAddress = person + 0x40;
+        Reject(() => s.Rename(p, old, changed));
+        Check(m.writes.Count > 6 && before.All(kv => m.regions[kv.Key].SequenceEqual(kv.Value)) &&
+            s.CanEdit && s.UndoPreview == null && s.GetNames(p) == old, "name edit rolls back all fields and tables");
+        s.Rename(p, old, changed);
+        s.Refresh(p);
+        Check(s.GetNames(p) == changed && p.Name == changed.Common && p.FullName == changed.Full &&
+            s.People.Single(x => x.Id == 10002).Name == "Bukayo 教练" && m.At(guest + 0x2E0) == last &&
+            m.Bytes(last, 24).SequenceEqual(before[last]), "typed names and shared surname isolation");
+        foreach (ulong table in new[] { a, b, c })
+        {
+            ulong item = m.At(m.At(table) + 800);
+            Check(m.At(table + 8) == m.At(table) + 808 && BitConverter.ToUInt32(m.Bytes(item + 8, 4)) == 100 &&
+                BitConverter.ToUInt16(m.Bytes(item + 14, 2)) == 0, "appended name has its own ID and zero weight");
+        }
+        Reject(() => s.Rename(p, old, changed with { First = "stale" }));
+        s.Undo();
+        Check(s.GetNames(p) == old && p.FullName == "云 教练" && m.At(person + 0x58) == last, "one undo restores all name links");
+        s.Redo();
+        Check(s.GetNames(p) == changed && m.At(a + 8) == m.At(a) + 808, "redo without another table append");
+        s.Rename(p, changed, changed with { Common = "", Full = "" });
+        Check(p.Name == "Renée 新姓" && p.FullName == p.Name, "clear optional name fields");
+        m.Advance(202);
+        Reject(s.CheckSession);
+        Check(!Reload(s) && Reload(s) && s.Manager!.Name == "Renée 新姓", "renamed manager survives simulated day change");
+        var player = s.People.Single(x => x.Id == 10001);
+        s.Refresh(player);
+        var full = s.GetNames(player);
+        s.Rename(player, full, full with { Full = "李 明" });
+        Check(player.Name == "李 明" && player.FullName == player.Name, "full-name-only player direct typing");
+        s.Undo();
+        Check(player.Name == "Ethan Ampadu", "full name undo");
+    }
+
+    static void CountCases(GameBuild build)
+    {
+        using var m = new LiveFixture(build);
+        ulong Row() => m.Record(10042, "Sample", m.home, 0, 0x4010000, 0x288);
+        ulong noId = Row(), noAbility = Row(), noAttr = Row(), noName = Row();
+        m.Id(noId + 0x294, 0);
+        m.Word(noAbility + 0x264, 201);
+        m.Bytes(noAttr + 0x150, 1)[0] = 21;
+        m.Ptr(noName + 0x2C8, 0);
+        ulong last = Row();
+        m.Id(last + 0x294, 99999);
+        // Put a unique valid player beyond the reported 7,007 boundary.
+        ulong[] rows = [.. Enumerable.Repeat(m.player, 7100), 0, noId, noAbility, noAttr, noName, last];
+        ulong data = m.CreateListData(GameList.Bytes(rows));
+        m.Ptr(m.playersHeader, data);
+        m.Ptr(m.playersHeader + 8, data + (ulong)rows.Length * 8);
+        using var s = LiveSession.Load(m, default);
+        Check(s.PlayerStats == new RosterStats(7106, 7101, 1, 1, 1, 1, 1) && s.PlayerStats.Skipped == 5 &&
+            s.People.Any(p => p.Id == 99999) && s.StaffStats.Identity == 1 && s.StaffStats.Recognized == 3,
+            "scan reaches last player beyond 7007 and separates skipped slots by reason");
+    }
+
+    static void YouthCases(GameBuild build)
+    {
+        foreach (string variant in new[] { "senior contract", "youth contract", "multiple squads" })
+        {
+            using var m = new LiveFixture(build);
+            ulong youth = m.YouthSquad(), contract = m.At(m.player + 0x330);
+            if (variant == "youth contract")
+            {
+                m.Ptr(contract + 0x10, youth);
+                m.Ptr(contract + 0x18, youth);
+            }
+            if (variant == "multiple squads") m.ListAt(m.home + 0x38, m.At(m.At(m.home + 0x38)), m.player);
+            using var s = LiveSession.Load(m, default);
+            Person Selected() => s.People.Single(p => p.Id == 10001);
+            var p = Selected();
+            s.Refresh(p);
+            Check(s.Age(p) == 17 && p.Team == s.Manager!.Team && s.TransferBlock(p) == null &&
+                s.ContractDate(p, true) == new DateOnly(2030, 6, 30), "youth recognition " + variant);
+            var wage = FieldNamed(p, "周薪（英镑）");
+            s.Apply(p, wage, 1234);
+            Check(s.Value(p, wage) == 1234, "youth contract change " + variant);
+            s.Undo();
+            var choice = s.Options(p, true, default).Single();
+            var before = m.regions.ToDictionary(pair => pair.Key, pair => pair.Value.ToArray());
+            m.dropAddress = contract + 0x18;
+            Reject(() => s.Transfer(p, choice));
+            Check(before.All(kv => m.regions[kv.Key].SequenceEqual(kv.Value)) && s.CanEdit,
+                "youth rollback including squads, captaincy and contract " + variant);
+            s.Transfer(p, choice);
+            Check(!Reload(s) && Reload(s) && Selected().TeamName == "阿森纳" && Selected().Team != s.Manager!.Team &&
+                m.At(youth + 0x38) == m.At(youth + 0x40) && m.At(youth + 0x90) == 0 &&
+                m.At(m.home + 0x40) - m.At(m.home + 0x38) == 8 && m.At(m.At(m.home + 0x38)) != m.player &&
+                m.At(m.away + 0x40) - m.At(m.away + 0x38) == 16 && m.At(m.At(m.away + 0x38) + 8) == m.player &&
+                m.At(contract + 0x10) == m.away && m.At(contract + 0x18) == m.away, "youth move " + variant);
+            p = Selected();
+            s.Refresh(p);
+            Check(s.Value(p, FieldNamed(p, "周薪（英镑）")) == 64000 && s.ContractDate(p, true) == new DateOnly(2030, 6, 30),
+                "youth terms preserved " + variant);
+        }
+        foreach (string fault in new[] { "loan", "unknown squad", "missing contract", "split contract", "loan flag",
+            "wrong owner", "absent player", "changed employer", "future contract" })
+        {
+            using var m = new LiveFixture(build);
+            ulong youth = m.YouthSquad(), contract = m.At(m.player + 0x330);
+            switch (fault)
+            {
+                case "loan": m.Ptr(contract + 0x10, m.away); m.Ptr(contract + 0x18, m.away); break;
+                case "unknown squad": m.ListAt(m.At(m.home + 0x30) + 0x18, m.home); break;
+                case "missing contract": m.Ptr(m.player + 0x330, 0); break;
+                case "split contract": m.Ptr(contract + 0x18, youth); break;
+                case "loan flag": m.Bytes(contract + 0x57, 1)[0] = 2; break;
+                case "wrong owner": m.Ptr(contract + 8, m.coach); break;
+                case "future contract": m.Word(contract + 0x46, 2028); break;
+            }
+            using var s = LiveSession.Load(m, default);
+            var p = s.People.Single(p => p.Id == 10001);
+            s.Refresh(p);
+            if (fault is "absent player" or "changed employer")
+            {
+                var choice = s.Options(p, true, default).Single();
+                if (fault == "absent player") m.Bytes(youth + 0x38, 24).Clear();
+                else { m.Ptr(contract + 0x10, youth); m.Ptr(contract + 0x18, youth); }
+                Reject(() => s.Transfer(p, choice));
+            }
+            else
+            {
+                Check(s.TransferBlock(p) != null, "youth blocked " + fault);
+                Reject(() => s.Options(p, true, default));
+            }
+            Check(m.writes.Count == 0, "youth no writes " + fault);
         }
     }
 
@@ -430,8 +632,8 @@ internal sealed class LiveFixture : IGameMemory
         {
             var p = s.Manager!;
             s.Refresh(p);
-            var first = Career.Fields(p).OfType<LiveNameField>().Single(f => f.Index == 150);
-            s.Apply(p, first, first.Find("Bukayo").Single());
+            var names = s.GetNames(p);
+            s.Rename(p, names, names with { First = "Bukayo" });
             s.Apply(p, FieldNamed(p, "出生日期"), new DateOnly(1987,7,18).DayNumber);
             s.Apply(p, FieldNamed(p, "合同到期"), new DateOnly(2032,6,30).DayNumber);
             m.Advance(202);

@@ -4,7 +4,7 @@
 
 ## 简体中文
 
-**v1.2.2**　[实机验证指南](docs/LIVE-TEST.md) · [设计与验收方案](docs/LIVE-EDITOR.md)
+**v1.2.3** · [FmEditor.exe · Windows x64](https://github.com/joinevans/Football-Manager-2027-Editor/releases/download/v1.2.3/FmEditor.exe)　[实机验证指南](docs/LIVE-TEST.md) · [设计与验收方案](docs/LIVE-EDITOR.md)
 
 点击顶栏地球图标即可切换简体中文、英语、法语、德语、日语、韩语、意大利语或西班牙语，默认简体中文。选择保存在本机 %LOCALAPPDATA%\FmEditor\language.txt。切换界面语言不改变游戏中的姓名、球队名称、人物掌握的语言或货币设置。部分底层诊断会附带中文原文。
 
@@ -12,16 +12,22 @@
 
 「综合属性」并排显示位置熟练度、技术、精神、身体共 51 项。职员可在「职员能力」对照执教、管理、评估、分析与医疗。大窗口显示四栏，窄窗口自动换行。见[界面与字段范围](docs/LIVE-TEST.md#人物页面)。
 
-在线模式按人物读取个性、身高、声誉、参考金额、岗位偏好、合同到期、周薪和已记录的语言。连接指定的 Steam 或 Game Pass FM 27.2.1 构建后，暂停游戏即可点击数值直接编辑。正常跨天自动同步。可从「档案」改姓名、出生日期和合同。**转会和在线新增语言为实验功能，尚未通过游戏实测，可能导致游戏崩溃或存档异常，请先备份并只用单人副本。**在线操作由游戏负责保存，以下离线版的另存和自动联动规则仅适用于打开的存档文件。
+在线模式按人物读取个性、身高、声誉、参考金额、岗位偏好、合同到期、周薪和已记录的语言。连接指定的 Steam 或 Game Pass FM 27.2.1 构建后，暂停游戏即可点击数值直接编辑。正常跨天自动同步。可从「档案」改姓名、出生日期和合同。**在线改名、转会和新增语言为实验功能，尚未通过游戏实测，可能导致游戏崩溃或存档异常，请先备份并只用单人副本。**在线操作由游戏负责保存，以下离线版的另存和自动联动规则仅适用于打开的存档文件。
 
-**离线编辑**　简体中文离线存档编辑器，支持球员、职员与玩家主教练的属性编辑、位置熟练度修改、CA / PA 联动和另存回读。项目由社区独立开发。
+### 在线编辑新功能
+
+- **直接改名（实验）**　在「档案 → 全名」输入名字、姓氏、常用名或全名。列表优先显示常用名，档案全名单独保存。每项最多 80 个 UTF-8 字节，一次提交可整体撤销。新姓名会占用姓名表空间，撤销后仍保留新增记录。请先备份并暂停游戏，用副本另存、重载核对。
+- **青训与预备队**　「仅看本队」包括同一俱乐部的梯队。实际梯队与签约队属于同一俱乐部且合同有效时，可在「档案 → 所属球队」选择目标俱乐部的一线队。缺少合同或无法核对归属时会显示原因。
+- **名单统计**　「当前显示」受搜索和筛选影响。「已扫描」统计生涯提供的名单槽位，「已识别」统计通过校验的记录。悬停统计行或打开「修改记录」可查看跳过原因。没有 7,000 人上限。
+
+**离线编辑**　支持球员、职员与玩家主教练的属性编辑、位置熟练度修改、CA / PA 联动和另存回读。项目由社区独立开发。
 
 [已发布安装包](https://github.com/joinevans/Football-Manager-2027-Editor/releases/latest) · [版本更新说明](CHANGELOG.md) · [安装与构建](docs/INSTALL.md) · [操作手册](docs/USAGE.md) · [界面图解](docs/INTERFACE.md)
 
 **运行环境**　Windows x64，下载页面 [.NET 11 Desktop Runtime x64](https://dotnet.microsoft.com/zh-cn/download/dotnet/11.0)。从源代码构建请安装 .NET 11 SDK x64。
 也可直接下载[微软 .NET 11.0.1 桌面运行时安装包（Windows x64）](https://builds.dotnet.microsoft.com/dotnet/WindowsDesktop/11.0.1/windowsdesktop-runtime-11.0.1-win-x64.exe)。
 
-**v1.1.0** 增加合同、周薪、语言、职员岗位偏好和个性编辑。[查看新版界面](docs/INTERFACE.md#合同岗位偏好与语言)。
+[查看合同、岗位偏好和语言界面](docs/INTERFACE.md#合同岗位偏好与语言)。
 
 ![球员综合属性](docs/images/preview-core.png)
 
@@ -94,7 +100,7 @@ FmSave 存放离线读写和共用人物模型，FmLive 负责本地游戏连接
 
 ## English
 
-**v1.2.2** · [Release history](CHANGELOG.md#english) · [Releases](https://github.com/joinevans/Football-Manager-2027-Editor/releases)
+**v1.2.3** · [FmEditor.exe · Windows x64](https://github.com/joinevans/Football-Manager-2027-Editor/releases/download/v1.2.3/FmEditor.exe) · [Release history](CHANGELOG.md#english) · [Releases](https://github.com/joinevans/Football-Manager-2027-Editor/releases)
 
 A community-built Windows editor for Football Manager 2027. Open a local save or connect to a running single-player career. Keep a backup before editing.
 
@@ -116,6 +122,12 @@ FM 27.2.1+2536568 · Steam Windows 27314995 · Game Pass Windows 0.9.2701.0
 
 Load a single-player career and pause FM. Choose Live editor and double-click the correct process. Verify the date, club and manager. Edits write directly to the game. Save a copy inside FM before leaving. Disconnecting does not undo edits. A day change refreshes the roster and clears undo history.
 
+### What’s new in live editing
+
+- **Type a name (experimental).** Open **Profile → Full name**. Enter a first name, surname, common name or full name. Lists prefer the common name. The profile stores the full name separately. Each edited field allows up to 80 UTF-8 bytes. Undo restores all fields together but leaves new entries in the name table. Back up and pause FM first, then save a copy and reload it to verify.
+- **Youth and reserve squads.** **My club** includes squads within the same club. When the playing squad and the team holding an active contract belong to that club, open **Profile → Club** to select another club’s first team. The profile explains why a transfer is unavailable.
+- **Roster counts.** Search and filters affect **Shown**. **Scanned** counts career roster slots. **Recognized** counts records that passed validation. Hover over the counts or open **History** for skip reasons. There is no 7,000-player cap.
+
 > [!WARNING]
 > Live transfers and adding languages are experimental and may corrupt saves. Use a disposable copy. Transfers do not handle fees, registration, lineups or tactics. Both operations clear undo history. Some technical messages include the original Chinese diagnostic.
 
@@ -131,7 +143,7 @@ dotnet publish FmEditor -c Release -r win-x64 --self-contained false -p:PublishS
 
 ## Français
 
-**v1.2.2** · [Historique des versions](CHANGELOG.md#français) · [Releases](https://github.com/joinevans/Football-Manager-2027-Editor/releases)
+**v1.2.3** · [FmEditor.exe · Windows x64](https://github.com/joinevans/Football-Manager-2027-Editor/releases/download/v1.2.3/FmEditor.exe) · [Historique des versions](CHANGELOG.md#français) · [Releases](https://github.com/joinevans/Football-Manager-2027-Editor/releases)
 
 Éditeur communautaire de Football Manager 2027 pour Windows. Travaillez sur une sauvegarde locale ou connectez-vous à une carrière solo en cours. Conservez une copie de secours.
 
@@ -153,6 +165,12 @@ FM 27.2.1+2536568 · Steam Windows 27314995 · Game Pass Windows 0.9.2701.0
 
 Chargez votre partie solo et mettez le jeu en pause. Dans Éditeur en direct, double-cliquez sur le processus voulu. Vérifiez la date, le club et le manager. Les modifications sont immédiates. Enregistrez une copie dans FM. La déconnexion ne les annule pas. Le changement de jour recharge la liste et efface l’historique d’annulation.
 
+### Nouveautés de l’édition en direct
+
+- **Saisie du nom (expérimentale).** Dans **Profil → Nom complet**, saisissez le prénom, le nom, le nom usuel ou le nom complet. Les listes privilégient le nom usuel. Le nom complet reste distinct. Chaque champ modifié accepte 80 octets UTF-8 au maximum. L’annulation rétablit tous les champs mais conserve les entrées ajoutées à la table des noms. Faites une sauvegarde et mettez FM en pause. Rechargez ensuite une copie pour vérifier.
+- **Jeunes et réservistes.** **Mon club** inclut les équipes du même club. Si l’équipe du joueur et celle qui détient son contrat en cours relèvent de ce club, choisissez l’équipe première du club de destination dans **Profil → Club**. Le profil explique les blocages.
+- **Effectifs.** Les filtres modifient le nombre de résultats affichés. Les compteurs indiquent les emplacements analysés, les fiches identifiées et celles ignorées. Survolez les chiffres ou ouvrez **Historique** pour connaître les motifs. Aucune limite de 7 000 joueurs ne s’applique.
+
 > [!WARNING]
 > Les transferts en direct et l’ajout de langues sont expérimentaux et risquent de corrompre la partie. Testez sur une copie. Les frais, inscriptions, compositions et tactiques ne sont pas gérés. Ces opérations effacent l’historique d’annulation. Certains diagnostics techniques restent en chinois.
 
@@ -168,7 +186,7 @@ dotnet publish FmEditor -c Release -r win-x64 --self-contained false -p:PublishS
 
 ## Deutsch
 
-**v1.2.2** · [Versionsverlauf](CHANGELOG.md#deutsch) · [Releases](https://github.com/joinevans/Football-Manager-2027-Editor/releases)
+**v1.2.3** · [FmEditor.exe · Windows x64](https://github.com/joinevans/Football-Manager-2027-Editor/releases/download/v1.2.3/FmEditor.exe) · [Versionsverlauf](CHANGELOG.md#deutsch) · [Releases](https://github.com/joinevans/Football-Manager-2027-Editor/releases)
 
 Ein von der Community entwickelter Windows-Editor für Football Manager 2027. Bearbeite lokale Spielstände oder verbinde dich mit einer laufenden Einzelspielerkarriere. Lege vorher eine Sicherung an.
 
@@ -190,6 +208,12 @@ FM 27.2.1+2536568 · Steam Windows 27314995 · Game Pass Windows 0.9.2701.0
 
 Lade die Einzelspielerkarriere und pausiere das Spiel. Öffne den Live-Editor und doppelklicke auf den richtigen Prozess. Prüfe Datum, Verein und Trainer. Änderungen wirken sofort. Speichere in FM eine Kopie. Trennen macht Änderungen nicht rückgängig. Beim Tageswechsel wird die Liste aktualisiert und der Rückgängig-Verlauf gelöscht.
 
+### Neues im Live-Editor
+
+- **Namen eingeben (experimentell).** Unter **Profil → Voller Name** kannst du Vornamen, Nachnamen, Rufnamen und vollständigen Namen eingeben. Listen zeigen bevorzugt den Rufnamen. Der vollständige Name bleibt separat. Pro geändertem Feld sind bis zu 80 UTF-8-Bytes möglich. Beim Rückgängigmachen werden alle Felder wiederhergestellt. Neue Einträge bleiben in der Namenstabelle. Erstelle ein Backup, pausiere FM und prüfe die Änderungen nach dem Laden einer Kopie.
+- **Jugend und Reserve.** **Mein Club** umfasst die Mannschaften desselben Vereins. Gehören die aktuelle Mannschaft und das Team mit dem gültigen Vertrag zu diesem Verein, kannst du unter **Profil → Verein** die erste Mannschaft des Zielvereins wählen. Das Profil erklärt mögliche Sperren.
+- **Kaderzahlen.** Suche und Filter beeinflussen die angezeigte Anzahl. Die Übersicht zählt geprüfte Listenplätze, erkannte und übersprungene Einträge. Gründe siehst du im **Verlauf** oder beim Zeigen auf die Zahlen. Es gibt keine Grenze von 7.000 Spielern.
+
 > [!WARNING]
 > Live-Transfers und neue Sprachen sind experimentell und können Spielstände beschädigen. Nutze eine Testkopie. Ablösen, Registrierung, Aufstellung und Taktik bleiben unberücksichtigt. Beide Vorgänge löschen den Rückgängig-Verlauf. Technische Details können auf Chinesisch erscheinen.
 
@@ -205,7 +229,7 @@ dotnet publish FmEditor -c Release -r win-x64 --self-contained false -p:PublishS
 
 ## 日本語
 
-**v1.2.2** · [更新履歴](CHANGELOG.md#日本語) · [Releases](https://github.com/joinevans/Football-Manager-2027-Editor/releases)
+**v1.2.3** · [FmEditor.exe · Windows x64](https://github.com/joinevans/Football-Manager-2027-Editor/releases/download/v1.2.3/FmEditor.exe) · [更新履歴](CHANGELOG.md#日本語) · [Releases](https://github.com/joinevans/Football-Manager-2027-Editor/releases)
 
 Football Manager 2027 向けのコミュニティ製 Windows エディターです。ローカルのセーブデータと、起動中のシングルプレイの両方に対応します。編集前に必ずバックアップを作成してください。
 
@@ -227,6 +251,12 @@ FM 27.2.1+2536568 · Steam Windows 27314995 · Game Pass Windows 0.9.2701.0
 
 シングルプレイを読み込んで一時停止し、「ライブ編集」で対象プロセスをダブルクリックします。日付、クラブ、監督を確認してください。変更は即時反映されます。FM 内で別名保存してください。切断しても変更は残ります。日付が変わると一覧が更新され、元に戻す履歴は消去されます。
 
+### ライブ編集の新機能
+
+- **名前の直接入力（試験機能）**　「プロフィール → フルネーム」で名、姓、通称、フルネームを入力できます。一覧は通称を優先し、フルネームは別に保存します。変更する各項目の上限は UTF-8 で 80 バイトです。一括で元に戻せますが、追加した名前は名前テーブルに残ります。事前にバックアップしてゲームを一時停止し、別名で保存したコピーを再読込して確認してください。
+- **ユースとリザーブ**　「自クラブ」には同じクラブの下部チームも含まれます。所属チームと有効な契約を持つチームが同一クラブ内なら、「プロフィール → 所属クラブ」から移籍先のトップチームを選べます。移籍できない場合は理由を表示します。
+- **人数の内訳**　検索と絞り込みで表示人数が変わります。名簿のスキャン件数、認識件数、スキップ件数を表示します。件数にカーソルを合わせるか「変更履歴」を開くと、スキップの理由を確認できます。7,000 人の上限はありません。
+
 > [!WARNING]
 > ライブ移籍と言語追加は試験機能で、セーブが破損する可能性があります。必ずテスト用コピーで使用してください。移籍金、登録、布陣、戦術には対応しません。両操作で元に戻す履歴が消えます。一部の技術情報には中国語の原文が含まれます。
 
@@ -242,7 +272,7 @@ dotnet publish FmEditor -c Release -r win-x64 --self-contained false -p:PublishS
 
 ## 한국어
 
-**v1.2.2** · [업데이트 기록](CHANGELOG.md#한국어) · [Releases](https://github.com/joinevans/Football-Manager-2027-Editor/releases)
+**v1.2.3** · [FmEditor.exe · Windows x64](https://github.com/joinevans/Football-Manager-2027-Editor/releases/download/v1.2.3/FmEditor.exe) · [업데이트 기록](CHANGELOG.md#한국어) · [Releases](https://github.com/joinevans/Football-Manager-2027-Editor/releases)
 
 Football Manager 2027 커뮤니티에서 만든 Windows 편집기입니다. 로컬 세이브를 열거나 실행 중인 싱글 커리어에 연결할 수 있습니다. 편집 전에 반드시 원본을 백업하세요.
 
@@ -264,6 +294,12 @@ FM 27.2.1+2536568 · Steam Windows 27314995 · Game Pass Windows 0.9.2701.0
 
 싱글 커리어를 불러와 일시 정지합니다. 실시간 편집에서 해당 프로세스를 더블 클릭한 뒤 날짜와 구단, 감독을 확인합니다. 편집 즉시 게임에 반영되므로 FM에서 새 파일로 저장하세요. 연결을 끊어도 변경은 유지됩니다. 날짜가 바뀌면 명단을 갱신하고 실행 취소 기록을 초기화합니다.
 
+### 실시간 편집의 새 기능
+
+- **이름 직접 입력(실험 기능)**　「프로필 → 전체 이름」에서 이름, 성, 통칭, 전체 이름을 입력합니다. 목록에는 통칭이 우선 표시되며 전체 이름은 별도로 저장됩니다. 수정하는 항목당 UTF-8 기준 최대 80바이트입니다. 한 번에 실행을 취소해도 새 이름은 이름 표에 남습니다. 먼저 백업하고 게임을 일시 정지한 뒤 별도로 저장한 사본을 다시 불러와 확인하세요.
+- **유소년 및 2군**　「내 구단」에는 같은 구단의 산하 팀도 포함됩니다. 소속 팀과 유효한 계약을 보유한 팀이 같은 구단에 속하면 「프로필 → 소속팀」에서 이적할 구단의 1군을 선택할 수 있습니다. 이적할 수 없는 경우 사유가 표시됩니다.
+- **명단 통계**　검색과 필터는 표시 인원에 영향을 줍니다. 검사한 명단 슬롯 수와 인식한 기록 수, 건너뛴 기록 수가 표시됩니다. 통계에 마우스를 올리거나 「변경 기록」을 열면 건너뛴 이유를 확인할 수 있습니다. 7,000명 제한은 없습니다.
+
 > [!WARNING]
 > 실시간 이적과 언어 추가는 실험 기능으로 세이브가 손상될 수 있습니다. 테스트 사본에서만 사용하세요. 이적료, 등록, 경기 명단, 전술은 처리하지 않습니다. 두 작업 모두 실행 취소 기록을 지웁니다. 일부 기술 정보에는 중국어 원문이 표시됩니다.
 
@@ -279,7 +315,7 @@ dotnet publish FmEditor -c Release -r win-x64 --self-contained false -p:PublishS
 
 ## Italiano
 
-**v1.2.2** · [Cronologia delle versioni](CHANGELOG.md#italiano) · [Releases](https://github.com/joinevans/Football-Manager-2027-Editor/releases)
+**v1.2.3** · [FmEditor.exe · Windows x64](https://github.com/joinevans/Football-Manager-2027-Editor/releases/download/v1.2.3/FmEditor.exe) · [Cronologia delle versioni](CHANGELOG.md#italiano) · [Releases](https://github.com/joinevans/Football-Manager-2027-Editor/releases)
 
 Editor per Windows realizzato dalla comunità di Football Manager 2027. Apri un salvataggio locale o collegati a una carriera in corso per giocatore singolo. Crea prima una copia di sicurezza.
 
@@ -301,6 +337,12 @@ FM 27.2.1+2536568 · Steam Windows 27314995 · Game Pass Windows 0.9.2701.0
 
 Carica la partita singola e metti in pausa. In Editor live fai doppio clic sul processo corretto. Controlla data, club e allenatore. Le modifiche sono immediate. Salva una copia in FM. La disconnessione non annulla le modifiche. Al cambio di giorno la rosa si aggiorna e la cronologia di annullamento viene cancellata.
 
+### Novità della modifica in diretta
+
+- **Inserimento del nome (sperimentale).** In **Profilo → Nome completo** digita nome, cognome, nome noto o nome completo. Negli elenchi ha la precedenza il nome noto. Il nome completo viene salvato a parte. Ogni campo modificato accetta fino a 80 byte UTF-8. Puoi annullare tutte le modifiche insieme, ma le nuove voci restano nella tabella dei nomi. Crea un backup e metti in pausa FM. Salva una copia e ricaricala per controllare.
+- **Giovanili e riserve.** **Mio club** include le squadre dello stesso club. Se il giocatore milita in una squadra del club che detiene il contratto in vigore, scegli la prima squadra di destinazione in **Profilo → Club**. Il profilo spiega eventuali blocchi.
+- **Conteggio dei giocatori.** Ricerca e filtri determinano i risultati visualizzati. I contatori distinguono le posizioni analizzate, le schede riconosciute e quelle saltate. Passa il mouse sui numeri o apri **Cronologia** per i motivi. Non c’è un limite di 7.000 giocatori.
+
 > [!WARNING]
 > I trasferimenti in diretta e le nuove lingue sono sperimentali e possono danneggiare il salvataggio. Usa una copia di prova. Costi, registrazione, formazione e tattiche non vengono gestiti. Entrambe le operazioni cancellano la cronologia di annullamento. Alcuni dettagli tecnici restano in cinese.
 
@@ -316,7 +358,7 @@ dotnet publish FmEditor -c Release -r win-x64 --self-contained false -p:PublishS
 
 ## Español
 
-**v1.2.2** · [Historial de versiones](CHANGELOG.md#español) · [Releases](https://github.com/joinevans/Football-Manager-2027-Editor/releases)
+**v1.2.3** · [FmEditor.exe · Windows x64](https://github.com/joinevans/Football-Manager-2027-Editor/releases/download/v1.2.3/FmEditor.exe) · [Historial de versiones](CHANGELOG.md#español) · [Releases](https://github.com/joinevans/Football-Manager-2027-Editor/releases)
 
 Editor de Football Manager 2027 para Windows desarrollado por la comunidad. Abre un archivo local o conecta con una partida individual en curso. Haz una copia de seguridad antes de editar.
 
@@ -337,6 +379,12 @@ Puedes editar fechas de contrato, sueldo, idiomas conocidos, personalidad y pref
 FM 27.2.1+2536568 · Steam Windows 27314995 · Game Pass Windows 0.9.2701.0
 
 Carga la partida individual y pausa el juego. En Editor en vivo, haz doble clic en el proceso correcto. Comprueba la fecha, el club y el entrenador. Los cambios son inmediatos. Guarda una copia dentro de FM. Desconectar no deshace los cambios. Al cambiar de día se actualiza la lista y se borra el historial de deshacer.
+
+### Novedades de la edición en vivo
+
+- **Escritura directa del nombre (experimental).** En **Perfil → Nombre completo** escribe el nombre, el apellido, el apodo o el nombre completo. Las listas dan prioridad al apodo. El nombre completo se guarda por separado. Cada campo modificado admite hasta 80 bytes UTF-8. Al deshacer, se restauran todos los campos juntos y las nuevas entradas permanecen en la tabla de nombres. Haz una copia de seguridad y pausa FM. Guarda otra copia y vuelve a cargarla para comprobar los cambios.
+- **Juveniles y reservas.** **Mi club** incluye los equipos del mismo club. Si el equipo del jugador y el que tiene su contrato vigente pertenecen al mismo club, elige el primer equipo de destino en **Perfil → Club**. El perfil explica por qué se bloquea un traspaso.
+- **Recuento de jugadores.** La búsqueda y los filtros afectan al número de resultados mostrados. Se indican las posiciones analizadas y las fichas reconocidas y omitidas. Pasa el cursor sobre las cifras o abre **Historial** para ver los motivos. No hay un límite de 7.000 jugadores.
 
 > [!WARNING]
 > Los traspasos en vivo y la incorporación de idiomas son experimentales y pueden dañar la partida. Usa una copia de prueba. No se gestionan costes, inscripción, alineaciones ni tácticas. Ambas operaciones borran el historial de deshacer. Algunos detalles técnicos aparecen en chino.

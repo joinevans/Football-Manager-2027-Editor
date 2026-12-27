@@ -4,6 +4,12 @@
 
 ## 简体中文
 
+### v1.2.3 · 在线改名、青训转会和名单统计
+
+- 在线姓名改为直接输入，支持多项一起提交、撤销和重做。常用名和档案全名可分别修改。
+- 修复青训和预备队球员因签约队与实际梯队不同而缺少合同及转会入口的问题。「仅看本队」按俱乐部筛选。
+- 增加当前显示、已扫描、已识别和已跳过的数量，提供跳过原因。在线改名、转会和新增语言仍为实验功能，请在单人生涯备份副本上验证。
+
 ### v1.2.2 · 多语言界面
 
 - 顶栏新增语言选择，可在简体中文、英语、法语、德语、日语、韩语、意大利语和西班牙语之间切换。选择保存在本机，无需重新打开存档。
@@ -82,6 +88,7 @@
 
 **Release history** · [Getting started](README.md#english)
 
+- **v1.2.3** — Type names directly in the live editor and undo or redo a group of changes together. Fixed missing contract and transfer controls for eligible youth and reserve players. Added club-wide filtering, roster counts and reasons for skipped records. Live name changes remain experimental.
 - **v1.2.2** — Switch between eight interface languages without reopening your save. The choice is stored locally. Localized filters, roles, attributes, contracts, dialogs and documentation.
 - **v1.2.1** — Live editing joins offline Save as. Added combined filters, game currency preferences, grouped attributes and automatic daily refresh. Transfers and new languages remain experimental.
 - **v1.2.0-preview.6** — Double-click a process to connect. Single selection and Enter still work.
@@ -101,6 +108,7 @@
 
 **Historique des versions** · [Prise en main](README.md#français)
 
+- **v1.2.3** — Saisie directe des noms en direct avec annulation et rétablissement groupés. Rétablissement des contrats et transferts pour les jeunes et réservistes admissibles. Filtre par club, compteurs et motifs des fiches ignorées. Le changement de nom reste expérimental.
 - **v1.2.2** — Huit langues d’interface, sélection mémorisée et changement sans rouvrir la partie. Filtres, fonctions, attributs, contrats, dialogues et documentation traduits.
 - **v1.2.1** — Édition en direct et sauvegarde hors ligne. Filtres combinés, devise du jeu, attributs regroupés et actualisation quotidienne. Transferts et ajout de langues expérimentaux.
 - **v1.2.0-preview.6** — Connexion par double-clic ou sélection suivie d’Entrée.
@@ -120,6 +128,7 @@
 
 **Versionsverlauf** · [Erste Schritte](README.md#deutsch)
 
+- **v1.2.3** — Namen lassen sich direkt eingeben und Änderungen gemeinsam rückgängig machen oder wiederholen. Vertrags- und Transferoptionen für berechtigte Jugend- und Reservespieler korrigiert. Vereinsfilter, Kaderzahlen und Gründe für übersprungene Einträge ergänzt. Namensänderungen im Live-Editor bleiben experimentell.
 - **v1.2.2** — Acht Oberflächensprachen, gespeicherte Auswahl und Wechsel ohne erneutes Laden. Filter, Funktionen, Attribute, Verträge, Dialoge und Dokumentation übersetzt.
 - **v1.2.1** — Live-Editor zusätzlich zum Offline-Modus. Kombinierte Filter, Spielwährung, Attributgruppen und tägliche Aktualisierung. Transfers und neue Sprachen experimentell.
 - **v1.2.0-preview.6** — Doppelklick auf den Prozess zum Verbinden. Auswahl und Eingabetaste bleiben möglich.
@@ -139,6 +148,7 @@
 
 **更新履歴** · [はじめに](README.md#日本語)
 
+- **v1.2.3** — 名前の直接入力と一括の取り消し・やり直しに対応しました。条件を満たすユースとリザーブの選手で契約や移籍の項目が表示されない問題を修正しました。クラブ単位の絞り込み、名簿の集計、スキップ理由を追加しました。ライブでの名前変更は試験機能です。
 - **v1.2.2** — 8言語の切り替えと設定保存に対応。再読込せずにフィルター、役職、能力、契約、ダイアログの表示を変更できます。文書も多言語化しました。
 - **v1.2.1** — ライブ編集を追加。オフラインの別名保存を維持し、複合検索、ゲーム通貨、能力の分割表示、日付変更時の自動更新に対応。移籍と言語追加は試験機能です。
 - **v1.2.0-preview.6** — プロセスをダブルクリックして接続。選択後の Enter にも対応。
@@ -158,6 +168,7 @@
 
 **업데이트 기록** · [시작하기](README.md#한국어)
 
+- **v1.2.3** — 이름을 직접 입력하고 여러 변경을 한 번에 취소하거나 다시 실행할 수 있습니다. 조건을 충족한 유소년 및 2군 선수의 계약과 이적 항목이 표시되지 않던 문제를 수정했습니다. 구단 단위 필터, 명단 통계, 건너뛴 이유를 추가했습니다. 실시간 이름 변경은 실험 기능입니다.
 - **v1.2.2** — 8개 언어 지원. 세이브를 다시 열지 않고 화면 언어를 변경하고 선택을 저장합니다. 필터, 직책, 능력치, 계약, 대화 상자와 문서를 번역했습니다.
 - **v1.2.1** — 오프라인 저장을 유지하고 실시간 편집을 추가했습니다. 복합 필터, 게임 통화, 능력치 그룹, 날짜별 자동 갱신을 지원합니다. 이적과 언어 추가는 실험 기능입니다.
 - **v1.2.0-preview.6** — 프로세스를 더블 클릭하거나 선택 후 Enter로 연결합니다.
@@ -177,6 +188,7 @@
 
 **Cronologia delle versioni** · [Primi passi](README.md#italiano)
 
+- **v1.2.3** — Inserimento diretto dei nomi con annullamento e ripristino in gruppo. Ripristinati contratti e trasferimenti per i giocatori idonei delle giovanili e delle riserve. Aggiunti filtro per club, conteggi e motivi delle esclusioni. La modifica dei nomi in diretta resta sperimentale.
 - **v1.2.2** — Otto lingue, scelta memorizzata e cambio senza riaprire la partita. Tradotti filtri, incarichi, attributi, contratti, finestre e documentazione.
 - **v1.2.1** — Editor live accanto alla modalità offline. Filtri combinati, valuta del gioco, attributi raggruppati e aggiornamento giornaliero. Trasferimenti e nuove lingue sperimentali.
 - **v1.2.0-preview.6** — Connessione con doppio clic sul processo o selezione e Invio.
@@ -196,6 +208,7 @@
 
 **Historial de versiones** · [Primeros pasos](README.md#español)
 
+- **v1.2.3** — Edición directa de nombres con la opción de deshacer o rehacer los cambios en conjunto. Se han recuperado las opciones de contrato y traspaso para juveniles y reservas que cumplen los requisitos. Se añaden el filtro por club, los recuentos y los motivos de omisión. El cambio de nombre en vivo sigue siendo experimental.
 - **v1.2.2** — Ocho idiomas, selección guardada y cambio sin volver a abrir la partida. Se traducen filtros, cargos, atributos, contratos, diálogos y documentación.
 - **v1.2.1** — Editor en vivo además del modo local. Filtros combinados, moneda del juego, atributos agrupados y actualización diaria. Traspasos y nuevos idiomas experimentales.
 - **v1.2.0-preview.6** — Conexión con doble clic en el proceso o selección e Intro.

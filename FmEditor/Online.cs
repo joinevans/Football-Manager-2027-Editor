@@ -98,7 +98,19 @@ public partial class MainWindow
         FileInfo.Text = $"{session.Club}   /   {session.Manager?.Name ?? T("未确认主教练")}   /   {session.GameDate:yyyy-MM-dd}";
         FileInfo.ToolTip = $"{FileInfo.Text}\n{session.Version}   {session.Summary.Replace("球员", T("球员")).Replace("职员", T("职员"))}";
         Version.Text = $"FM 27.2.1   {session.Version}    ·    {session.Summary.Replace("球员", T("球员")).Replace("职员", T("职员"))}";
-        Version.ToolTip = !Chinese ? Version.Text : "已识别人数 / 名单槽位数。无有效生日、姓名或能力数据的记录不显示。";
+        Version.ToolTip = ScanReport(session);
+    }
+
+    static string ScanReport(LiveSession session)
+    {
+        static string Group(string title, RosterStats stats)
+        {
+            var text = $"{T(title)}   ·   {T("已扫描")} {stats.Slots:N0}   ·   {T("已识别")} {stats.Recognized:N0}   ·   {T("已跳过")} {stats.Skipped:N0}";
+            if (stats.Skipped == 0) return text;
+            return text + $"\n{T("空槽或读取失败")} {stats.Unreadable:N0}   ·   {T("出生日期")} / UID {stats.Identity:N0}" +
+                $"\nCA / PA {stats.Ability:N0}   ·   {T("属性异常")} {stats.Attributes:N0}   ·   {T("姓名缺失")} {stats.NoName:N0}";
+        }
+        return Group("球员", session.PlayerStats) + "\n\n" + Group("职员", session.StaffStats);
     }
 
     bool ConfirmDisconnect() => Live is not { History.Count: > 0 } ||
@@ -374,7 +386,7 @@ public partial class MainWindow
         T("如何保存在线修改"), MessageBoxButton.OK, MessageBoxImage.Information);
 
     static string Report(LiveSession session) =>
-        $"FM 27.2.1   {session.Version}   {session.GameDate:yyyy-MM-dd}\n{session.Summary.Replace("球员", T("球员")).Replace("职员", T("职员"))}\n" +
+        $"FM 27.2.1   {session.Version}   {session.GameDate:yyyy-MM-dd}\n{ScanReport(session)}\n" +
         $"{(Chinese ? "最后核对" : "FM27")} {session.LastChecked:HH:mm:ss}   {(session.WriteBlock is string reason ? Diagnostic(reason) : T("已识别执教球队"))}\n\n" +
         string.Join("\n\n", session.History.Reverse().Select(LogLine)) + "\n\n" + (Chinese ? "回读只代表当前游戏的数值。请在游戏中另存并重载核对。" : T("保存在线"));
 

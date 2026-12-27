@@ -47,7 +47,8 @@ public partial class MainWindow
     {
         var pieces = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (pieces.Length == 0) return "?";
-        return (pieces.Length > 1 ? $"{pieces[0][0]}{pieces[^1][0]}" : pieces[0][..1]).ToUpperInvariant();
+        static string First(string text) => System.Globalization.StringInfo.GetNextTextElement(text);
+        return (First(pieces[0]) + (pieces.Length > 1 ? First(pieces[^1]) : "")).ToUpperInvariant();
     }
 
     static Choice Entry(string text, string group, int count, bool job = false)
@@ -274,15 +275,14 @@ public partial class MainWindow
         string full = string.IsNullOrWhiteSpace(p.FullName) ? p.Name : p.FullName;
         if (Live is { } session)
         {
-            var parts = fields.OfType<LiveNameField>().Where(f => session.ReadOnlyReason(p, f) == null).ToArray();
-            Fact("全名", full, parts.Length == 0 ? null : () => EditNames(session, p, parts),
-                parts.Length == 0 ? "未找到可修改的独立姓名记录" : "从本生涯现有的姓名中选择");
+            var blocked = session.StructureBlock(p);
+            Fact("全名", full, blocked == null ? () => EditNames(session, p) : null, blocked ?? "修改姓名");
         }
         else Fact("全名", full, () => EditProfile(p, fields.OfType<FullNameField>().Single()));
         Editable("出生日期", 105, p.Birthday?.ToString("yyyy-MM-dd"));
         Fact(Live != null ? "游戏 UID" : "存档 ID", p.Id.ToString());
-        var reason = Live?.StructureBlock(p);
-        bool allowTransfer = Live != null && reason == null && fields.Any(f => f.Index == 121);
+        var reason = Live?.TransferBlock(p);
+        bool allowTransfer = Live != null && reason == null;
         Fact("所属球队", TeamName(p), allowTransfer ? () => ChangeList(p, true) : null,
             reason ?? (allowTransfer ? "选择目标球队并确认转会（实验）" : "仅支持在线常规合同"));
         if (p.Role != Role.Player)
@@ -317,14 +317,16 @@ public partial class MainWindow
         catch (Exception ex) { Error(ex); }
     }
 
-    void EditNames(LiveSession source, Person target, LiveNameField[] parts)
+    void EditNames(LiveSession source, Person target)
     {
         if (source != Live || !source.CanEdit) return;
-        var result = LiveDialog.ChooseName(this, source, target, parts);
-        if (result == null || source != Live || !source.CanEdit || person != target) return;
         try
         {
-            source.Apply(target, result.Value.Part, result.Value.Value);
+            int revision = source.Revision;
+            var original = source.GetNames(target);
+            var result = LiveDialog.EditNames(this, target, original);
+            if (result == null || source != Live || !source.CanEdit || person != target || revision != source.Revision) return;
+            source.Rename(target, original, result);
             Draw();
         }
         catch (Exception ex) { LiveError(source, ex); }

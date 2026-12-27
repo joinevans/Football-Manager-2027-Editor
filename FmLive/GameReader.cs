@@ -27,6 +27,11 @@ internal sealed record Layout(uint Players, uint Staff, uint Date, uint Dual, ui
 }
 
 internal readonly record struct RosterRange(ulong Start, int Count);
+public sealed record RosterStats(int Slots, int Recognized, int Unreadable, int Identity, int Ability, int Attributes, int NoName)
+{
+    public int Skipped => Slots - Recognized;
+}
+internal enum SkipReason { Unreadable, Identity, Ability, Attributes, NoName }
 internal readonly record struct World(RosterRange Players, RosterRange Staff, DateOnly Date, ulong? Loads);
 internal readonly record struct Identity(ulong Class, uint Id, DateOnly Birthday, ulong Team,
     ulong Contract, byte Job, ulong Full, ulong First, ulong Last, ulong Common);
@@ -40,6 +45,7 @@ internal sealed partial class GameReader(IGameMemory memory)
     readonly Layout layout = Layout.For(memory.Build);
     readonly Dictionary<ulong, string> names = [];
     readonly Dictionary<ulong, (int Key, string? Name)> teams = [];
+    readonly Dictionary<ulong, int> clubKeys = [];
     static readonly UTF8Encoding Utf8 = new(false, true);
     static bool Valid(ulong a) => a is >= 0x10000 and < 0x800000000000;
     static ulong Ptr(ReadOnlySpan<byte> b, int i = 0) => BitConverter.ToUInt64(b[i..]);
@@ -109,17 +115,27 @@ internal sealed partial class GameReader(IGameMemory memory)
         if (teams.TryGetValue(pointer, out var team)) return team;
         Span<byte> b = stackalloc byte[16];
         string title = "";
-        if (memory.Read(pointer + 0x30, b[..8]) && Valid(Ptr(b)) && memory.Read(Ptr(b) + 0xC0, b))
+        // The directory filters by club. Identity.Team still tracks the exact playing squad.
+        int key = teams.Count;
+        if (memory.Read(pointer + 0x30, b[..8]) && Valid(Ptr(b)))
         {
-            title = Name(Ptr(b, 8));
-            if (title.Length == 0) title = Name(Ptr(b));
+            ulong club = Ptr(b);
+            if (!clubKeys.TryAdd(club, key)) key = clubKeys[club];
+            if (memory.Read(club + 0xC0, b))
+            {
+                title = Name(Ptr(b, 8));
+                if (title.Length == 0) title = Name(Ptr(b));
+            }
         }
-        return teams[pointer] = (teams.Count, title.Length == 0 ? null : title);
+        return teams[pointer] = (key, title.Length == 0 ? null : title);
     }
 
     // Only the person block moves for a player-coach or the human manager.
-    public Entry? ReadEntry(ulong slot, ulong address, bool player)
+    public Entry? ReadEntry(ulong slot, ulong address, bool player) => ReadEntry(slot, address, player, out _);
+
+    Entry? ReadEntry(ulong slot, ulong address, bool player, out SkipReason reason)
     {
+        reason = SkipReason.Unreadable;
         if (!Valid(address) || address % 8 != 0) return null;
         Span<byte> b = stackalloc byte[0x4F0];
         int length = player ? 0x338 : 0x1B0;
@@ -130,13 +146,16 @@ internal sealed partial class GameReader(IGameMemory memory)
         bool manager = !player && type == memory.Module + layout.Manager;
         int core = player ? dual ? 0x380 : 0x288 : manager ? 0x440 : 0x100;
         if (core + 0xB0 > length && !memory.Read(address + (uint)core, b.Slice(core, 0xB0))) return null;
+        reason = SkipReason.Identity;
         var dob = Date(b, core + 0x88);
         uint id = BitConverter.ToUInt32(b[(core + 0x0C)..]);
         if (dob == null || id is 0 or uint.MaxValue) return null;
         int ability = player ? 0x264 : 0xDA;
         int ca = BitConverter.ToUInt16(b[ability..]);
         int pa = BitConverter.ToUInt16(b[(ability + 2)..]);
+        reason = SkipReason.Ability;
         if (ca < 1 || ca > pa || pa > 200) return null;
+        reason = SkipReason.Attributes;
         var raw = b.Slice(player ? 0x150 : 0x10, player ? 69 : 52);
         if (player && raw[..15].ContainsAnyExceptInRange((byte)0, (byte)20)) return null;
         if (raw.ContainsAnyExceptInRange((byte)0, (byte)100)) return null;
@@ -159,20 +178,24 @@ internal sealed partial class GameReader(IGameMemory memory)
         return new(slot, address, key, ratings, dual);
     }
 
-    public Dictionary<Person, Entry> LoadPeople(World world, CancellationToken token, IProgress<string>? progress)
+    public Dictionary<Person, Entry> LoadPeople(World world, CancellationToken token, IProgress<string>? progress,
+        out RosterStats players, out RosterStats staff)
     {
         Dictionary<Person, Entry> results = [];
         Dictionary<(bool Player, uint Id), Entry> ids = [];
-        ReadList(world.Players, true);
-        ReadList(world.Staff, false);
+        players = ReadList(world.Players, true);
+        staff = ReadList(world.Staff, false);
         names.Clear();
         names.TrimExcess();
         teams.Clear();
         teams.TrimExcess();
+        clubKeys.Clear();
+        clubKeys.TrimExcess();
         return results;
 
-        void ReadList(RosterRange range, bool player)
+        RosterStats ReadList(RosterRange range, bool player)
         {
+            var skipped = new int[Enum.GetValues<SkipReason>().Length];
             string label = player ? "球员" : "职员";
             var slots = new byte[range.Count * 8];
             Require(range.Start, slots);
@@ -181,14 +204,14 @@ internal sealed partial class GameReader(IGameMemory memory)
             {
                 token.ThrowIfCancellationRequested();
                 if (i % 4096 == 0) progress?.Report($"读取{label}   {i:N0} / {range.Count:N0}");
-                var entry = ReadEntry(range.Start + (uint)(8 * i), Ptr(slots, i * 8), player);
-                if (entry == null) continue;
+                var entry = ReadEntry(range.Start + (uint)(8 * i), Ptr(slots, i * 8), player, out var reason);
+                if (entry == null) { skipped[(int)reason]++; continue; }
                 var key = entry.Identity;
                 var full = Name(key.Full);
                 var name = Name(key.Common, true);
                 if (name.Length == 0) name = (Name(key.First, true) + " " + Name(key.Last, true)).Trim();
                 if (name.Length == 0) name = full;
-                if (name.Length == 0) continue;
+                if (name.Length == 0) { skipped[(int)SkipReason.NoName]++; continue; }
                 AddNames(key);
                 var team = Team(key.Team);
                 Role role = player ? Role.Player : key.Class == memory.Module + layout.Manager ? Role.Manager : Role.Staff;
@@ -204,6 +227,9 @@ internal sealed partial class GameReader(IGameMemory memory)
             }
             if (results.Count == before)
                 throw new InvalidDataException($"未识别出可核对的{label}（共 {range.Count:N0} 个位置），请检查游戏版本和生涯。");
+            return new(range.Count, results.Count - before, skipped[(int)SkipReason.Unreadable],
+                skipped[(int)SkipReason.Identity], skipped[(int)SkipReason.Ability], skipped[(int)SkipReason.Attributes],
+                skipped[(int)SkipReason.NoName]);
         }
     }
 }

@@ -41,6 +41,7 @@ internal sealed class ListChanges(IGameMemory memory, GameReader reader, World w
 {
     sealed record Patch(ulong Address, byte[] Before, byte[] After);
     readonly List<Patch> edits = [];
+    readonly List<(ulong Address, byte[] Expected)> guards = [];
     readonly List<(GameList List, ulong[] Expected)> lists = [];
     public bool Uncertain { get; private set; }
 
@@ -55,6 +56,8 @@ internal sealed class ListChanges(IGameMemory memory, GameReader reader, World w
 
     public void Link(ulong address, ulong before, ulong after) =>
         Replace(address, BitConverter.GetBytes(before), BitConverter.GetBytes(after));
+
+    public void GuardLink(ulong address, ulong expected) => guards.Add((address, BitConverter.GetBytes(expected)));
 
     public void Remove(GameList list, ulong item)
     {
@@ -92,17 +95,18 @@ internal sealed class ListChanges(IGameMemory memory, GameReader reader, World w
 
     public void Commit(Action verify)
     {
+        bool Stable() => guards.All(g => Same(g.Address, g.Expected));
         foreach (var (list, _) in lists)
             if (!Same(list.Address, list.Header) || list.Items.Length > 0 && !Same(list.Begin, GameList.Bytes(list.Items)))
                 throw new InvalidOperationException("名单已经变化，请刷新。");
-        if (edits.Count == 0 || edits.Any(e => !Same(e.Address, e.Before)))
+        if (edits.Count == 0 || !Stable() || edits.Any(e => !Same(e.Address, e.Before)))
             throw new InvalidOperationException("原始记录不一致，已取消修改。");
         var attempted = new Stack<Patch>();
         try
         {
             foreach (var patch in edits)
             {
-                if (reader.CurrentWorld() != world || !Same(patch.Address, patch.Before))
+                if (reader.CurrentWorld() != world || !Stable() || !Same(patch.Address, patch.Before))
                     throw new InvalidOperationException("游戏已发生变化。");
                 attempted.Push(patch);
                 memory.Write(patch.Address, patch.After);
@@ -111,7 +115,7 @@ internal sealed class ListChanges(IGameMemory memory, GameReader reader, World w
             foreach (var (list, expected) in lists)
                 if (!reader.ListAt(list.Address).Items.SequenceEqual(expected))
                     throw new IOException("目标名单核对失败。");
-            if (edits.Any(e => !Same(e.Address, e.After)) || reader.CurrentWorld() != world)
+            if (!Stable() || edits.Any(e => !Same(e.Address, e.After)) || reader.CurrentWorld() != world)
                 throw new IOException("写入过程中游戏发生变化。");
             verify();
         }
@@ -121,7 +125,7 @@ internal sealed class ListChanges(IGameMemory memory, GameReader reader, World w
             {
                 try
                 {
-                    if (reader.CurrentWorld() != world) { Uncertain = true; break; }
+                    if (reader.CurrentWorld() != world || !Stable()) { Uncertain = true; break; }
                     if (Same(patch.Address, patch.Before)) continue;
                     if (!Same(patch.Address, patch.After)) { Uncertain = true; continue; }
                     memory.Write(patch.Address, patch.Before);

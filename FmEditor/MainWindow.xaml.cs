@@ -252,6 +252,15 @@ public partial class MainWindow : Window
         SortPA.Content = "PA" + (sortKey == nameof(Row.PA) ? arrow : "");
         string label = sortKey == nameof(Row.Age) ? "年龄" : sortKey;
         Count.Text = !Chinese ? $"{count:N0}   ·   {T(label)}{arrow}" : $"{count:N0} 人    ·    {label} {(ascending ? "升序" : "降序")}";
+        Count.ToolTip = null;
+        ScanSummary.Visibility = ShowIf(Live != null && role != Role.Manager);
+        if (Live is { } session && role != Role.Manager)
+        {
+            var stats = role == Role.Player ? session.PlayerStats : session.StaffStats;
+            Count.Text = $"{T("当前显示")} {count:N0}   ·   {T(label)}{arrow}";
+            ScanSummary.Text = $"{T("已扫描")} {stats.Slots:N0}  ·  {T("已识别")} {stats.Recognized:N0}  ·  {T("已跳过")} {stats.Skipped:N0}";
+            Count.ToolTip = ScanSummary.ToolTip = $"{T("当前显示")} {count:N0}\n" + ScanReport(session);
+        }
     }
     void Filter(uint? id = null, Person? restore = null)
     {
@@ -371,6 +380,8 @@ public partial class MainWindow : Window
             _ => ""
         };
         FieldHint.Text = PageHint(FieldHint.Text);
+        if (section == "档案" && Live?.TransferBlock(person) is { } blocked)
+            FieldHint.Text = T("所属球队") + " · " + Diagnostic(blocked);
         FieldHint.Visibility = ShowIf(FieldHint.Text.Length > 0);
         Scroll.ScrollToTop();
         Refresh();

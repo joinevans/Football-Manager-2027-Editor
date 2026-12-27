@@ -41,7 +41,6 @@
     </DockPanel>
    </Border>
    <StackPanel x:Name="Picker" Visibility="Collapsed" Margin="0,14,0,0">
-    <ComboBox x:Name="Parts" Height="36" Visibility="Collapsed" Margin="0,0,0,8"/>
     <TextBox x:Name="Query" Height="36" Padding="9,0" VerticalContentAlignment="Center" FontSize="15"
        BorderBrush="{StaticResource Line}" BorderThickness="1" AutomationProperties.Name="{DynamicResource UI.搜索或输入}"/>
     <ListBox x:Name="Options" DisplayMemberPath="Text" Height="218" Margin="0,8,0,0" BorderThickness="1"
@@ -51,6 +50,7 @@
      </ListBox.ItemContainerStyle>
     </ListBox>
    </StackPanel>
+   <StackPanel x:Name="NameInputs" Visibility="Collapsed" Margin="0,8,0,0"/>
    <TextBlock x:Name="Warning" TextWrapping="Wrap" LineHeight="21" Foreground="#9C4C09" Margin="0,14,0,0" FontSize="13"/>
    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
     <Button IsCancel="True" Content="{DynamicResource UI.取消}" Margin="0,0,10,0"/>

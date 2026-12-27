@@ -114,31 +114,47 @@ public partial class LiveDialog : Window
         return transfer ? 1 : int.Parse(d.NewValue.Text);
     }
 
-    public static (LiveNameField Part, int Value)? ChooseName(Window owner, LiveSession source, Person person, LiveNameField[] parts)
+    internal static PersonNames? EditNames(Window owner, Person person, PersonNames original)
     {
-        var d = new LiveDialog(owner, T("修改姓名"), "", !Chinese ? T("点击姓名") : "搜索本生涯已有的姓名。全名、常用名及姓、名可能分别显示。每次只修改所选项。", T("应用到游戏"));
-        d.Picker.Visibility = d.Parts.Visibility = Visibility.Visible;
-        d.Confirm.IsEnabled = false;
-        int revision = source.Revision;
-        d.Parts.ItemsSource = parts.Select(part => new MainWindow.Choice(T(part.Name) + "    " + part.Format(source.Value(person, part)),
-            "M3,18 L4,14 16,2 20,6 8,18 Z", "#007D69", "#DBF6EE")).ToArray();
-        void Rebuild()
+        var d = new LiveDialog(owner, T("修改姓名") + T("（实验）"), $"{person.Name}    UID {person.Id}", "", T("应用到游戏"));
+        d.NameInputs.Visibility = Visibility.Visible;
+        TextBox Input(string label, string value, bool visible = true)
         {
-            if (d.Parts.SelectedIndex < 0) return;
-            var part = parts[d.Parts.SelectedIndex];
-            if (!source.CanEdit || revision != source.Revision) { d.Confirm.IsEnabled = false; return; }
-            int current = source.Value(person, part);
-            d.Info.Text = $"{person.Name}    UID {person.Id}    ·    {T(part.Name)}  {part.Format(current)}";
-            d.Options.ItemsSource = part.Find(d.Query.Text.Trim()).Where(i => i != current)
-                .Select(i => new Option(i, part.Format(i))).ToArray();
+            var box = new TextBox { Text = value, Height = 35, VerticalContentAlignment = VerticalAlignment.Center,
+                Padding = new Thickness(9, 0, 9, 0), BorderBrush = (System.Windows.Media.Brush)d.FindResource("Line") };
+            if (!visible) return box;
+            System.Windows.Automation.AutomationProperties.SetName(box, T(label));
+            var panel = new DockPanel { Margin = new Thickness(0, 6, 0, 0) };
+            panel.Children.Add(new TextBlock { Width = 136, Text = T(label), VerticalAlignment = VerticalAlignment.Center,
+                TextWrapping = TextWrapping.Wrap });
+            panel.Children.Add(box);
+            d.NameInputs.Children.Add(panel);
+            return box;
         }
-        d.Parts.SelectionChanged += (_, _) => { d.Query.Clear(); Rebuild(); };
-        d.Query.TextChanged += (_, _) => Rebuild();
-        d.Options.SelectionChanged += (_, _) => d.Confirm.IsEnabled = d.Options.SelectedItem != null;
-        d.Parts.SelectedIndex = 0;
-        d.Loaded += (_, _) => d.Query.Focus();
-        return d.ShowDialog() == true && d.Parts.SelectedIndex >= 0 && d.Options.SelectedItem is Option choice
-            ? (parts[d.Parts.SelectedIndex], choice.Key) : null;
+        var first = Input("名字", original.First, original.First.Length != 0);
+        var last = Input("姓氏", original.Last, original.Last.Length != 0);
+        var common = Input("常用名", original.Common, original.Common.Length != 0 || original.Last.Length != 0);
+        var full = Input("全名", original.Full);
+        PersonNames Read() => new PersonNames(first.Text, last.Text, common.Text, full.Text).Trimmed();
+        void Validate()
+        {
+            var text = Read();
+            bool valid = text.ValidChange(original);
+            d.Confirm.IsEnabled = valid && text != original;
+            d.Info.Text = $"{T("当前显示")}    {text.Display}    ·    UID {person.Id}";
+            d.Warning.Text = !valid ? T("请检查姓名，单项最多 80 个 UTF-8 字节。") : Chinese
+                ? "直接输入姓名，列表优先显示常用名，档案全名单独保存。请先备份并暂停游戏。"
+                : T("姓名输入说明");
+        }
+        foreach (var box in new[] { first, last, common, full }) box.TextChanged += (_, _) => Validate();
+        Validate();
+        d.Loaded += (_, _) =>
+        {
+            var box = new[] { first, last, common, full }.First(x => x.IsVisible);
+            box.Focus();
+            box.SelectAll();
+        };
+        return d.ShowDialog() == true ? Read() : null;
     }
 
     public static int? FullName(Window owner, Person person, FullNameField name)
