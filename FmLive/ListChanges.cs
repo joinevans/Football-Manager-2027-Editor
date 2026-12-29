@@ -58,6 +58,7 @@ internal sealed class ListChanges(IGameMemory memory, GameReader reader, World w
         Replace(address, BitConverter.GetBytes(before), BitConverter.GetBytes(after));
 
     public void GuardLink(ulong address, ulong expected) => guards.Add((address, BitConverter.GetBytes(expected)));
+    public void GuardInt(ulong address, int expected) => guards.Add((address, BitConverter.GetBytes(expected)));
 
     public void Remove(GameList list, ulong item)
     {

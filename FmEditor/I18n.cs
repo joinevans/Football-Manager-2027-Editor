@@ -46,6 +46,8 @@ internal static class I18n
         if (parts.Length < 6) return line;
         bool experiment = parts[2] == "实验";
         parts[2] = experiment ? T("（实验）").Trim() : T(parts[2]);
+        if (parts[4] is "恢复状态" or "竞技状态")
+            for (int i = 5; i < parts.Length - 1; i += 2) parts[i] = T(parts[i]);
         if (!experiment) parts[4] = T(parts[4]);
         else if (parts[4].StartsWith("添加") && parts[5].StartsWith("熟练度 "))
         {

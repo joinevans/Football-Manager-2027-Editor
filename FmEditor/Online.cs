@@ -75,8 +75,9 @@ public partial class MainWindow
         watcher.Tick -= PollGame;
         Workspace.IsEnabled = true;
         bool online = Live != null;
-        OpenButton.Visibility = Reset.Visibility = Mode.Visibility = ModeLabel.Visibility = ShowIf(!online);
-        LiveBar.Visibility = LiveRefresh.Visibility = ShowIf(online);
+        ConfigureProfileFollow(Live);
+        OpenButton.Visibility = Reset.Visibility = ShowIf(!online);
+        LiveRefresh.Visibility = ShowIf(online);
         AllowDrop = !online;
         ConnectButton.Content = online ? T("断开游戏") : T("在线编辑");
         ConnectButton.Tag = online ? "\uE711" : "\uE968";
@@ -332,7 +333,8 @@ public partial class MainWindow
     void EditLive(LiveSession session, Person target, Field field)
     {
         if (Live != session || person != target || !session.CanEdit) return;
-        var value = LiveDialog.Edit(this, session, target, field);
+        var mode = (AbilityMode)Mode.SelectedIndex;
+        var value = LiveDialog.Edit(this, session, target, field, mode);
         if (!value.HasValue || Live != session) return;
         if (person != target || !session.CanEdit)
         {
@@ -342,14 +344,55 @@ public partial class MainWindow
         try
         {
             double scrollTop = Scroll.VerticalOffset;
-            session.Apply(target, field, value.Value);
-            if ((field.Index < 0 || field.Index == 105 && sortKey == nameof(Row.Age)) && Roster.Items.IsLiveSorting == false)
+            var plan = session.Apply(target, field, value.Value, mode);
+            if ((field.Index < 0 || plan.Edits.Length > 1 || field.Index == 105 && sortKey == nameof(Row.Age)) && Roster.Items.IsLiveSorting == false)
             {
-                Filter(target.Id);
-                return;
+                Filter(restore: target);
             }
-            Draw();
+            else Draw();
+            if (person == target) ShowEstimate(plan);
             Scroll.ScrollToVerticalOffset(scrollTop);
+        }
+        catch (Exception ex) { LiveError(session, ex); }
+    }
+
+    static string RecoveryText(RecoveryOption item, bool reverse = false)
+    {
+        string label = T(item.Name);
+        if (!string.IsNullOrWhiteSpace(item.InjuryName)) label += " · " + item.InjuryName;
+        if (!item.Available) return label + "    —";
+        string Format(int value) => ConditionText(item.Name, value);
+        var (a, b) = reverse ? (item.Target, item.Current) : (item.Current, item.Target);
+        return label + "    " + Format(a) + (a == b ? "" : "   →   " + Format(b));
+    }
+
+    void RecoverClick(object sender, RoutedEventArgs e)
+    {
+        if (Live is not { CanEdit: true } session || person is not { Role: Role.Player } target) return;
+        int revision = session.Revision;
+        try
+        {
+            var plan = session.PreviewRecovery(target);
+            var dialog = new LiveDialog(this, T("恢复状态") + T("（实验）"), $"{target.Name}    UID {target.Id}",
+                T("伤病恢复时间缩短至今天，士气不清除不满。请先备份并暂停游戏。"), T("应用到游戏"));
+            dialog.NameInputs.Visibility = Visibility.Visible;
+            var boxes = new List<CheckBox>();
+            void Update() => dialog.Confirm.IsEnabled = boxes.Any(b => b.IsChecked == true);
+            var rows = new StackPanel();
+            dialog.NameInputs.Children.Add(new ScrollViewer { Content = rows, MaxHeight = 260, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+            foreach (var option in plan.Options)
+            {
+                bool can = option.Available && option.Current != option.Target;
+                var box = new CheckBox { Content = RecoveryText(option), IsEnabled = can, IsChecked = can,
+                    Margin = new Thickness(4, 7, 4, 7), FontSize = 15 };
+                boxes.Add(box);
+                rows.Children.Add(box);
+                box.Click += (_, _) => Update();
+            }
+            Update();
+            if (dialog.ShowDialog() != true || Live != session || person != target || revision != session.Revision || !session.CanEdit) return;
+            session.Recover(plan, Enumerable.Range(0, boxes.Count).Where(i => boxes[i].IsChecked == true));
+            Draw();
         }
         catch (Exception ex) { LiveError(session, ex); }
     }
@@ -358,8 +401,12 @@ public partial class MainWindow
     {
         if (!session.CanEdit || (redo ? session.RedoPreview : session.UndoPreview) is not { } change) return;
         int revision = session.Revision;
+        string linked = session.LinkedPreview(redo);
+        var recovery = session.RecoveryHistory(redo);
+        string summary = recovery != null ? change.Person.Name + "\n" + string.Join("\n", recovery.Select(x => RecoveryText(x, !redo)))
+            : ChangeText(change) + (linked.Length == 0 ? "" : "\n" + linked);
         var dialog = new LiveDialog(this, redo ? T("重做游戏修改") : T("撤销游戏修改"),
-            $"UID {change.Person.Id}\n{ChangeText(change)}", T("此操作将直接写入游戏。请确认仍是暂停的同一份生涯。"), redo ? T("重做") : T("撤销"));
+            $"UID {change.Person.Id}\n{summary}", T("此操作将直接写入游戏。请确认仍是暂停的同一份生涯。"), redo ? T("重做") : T("撤销"));
         if (dialog.ShowDialog() != true || Live != session || revision != session.Revision || !session.CanEdit) return;
         try
         {
@@ -367,8 +414,9 @@ public partial class MainWindow
             var who = change.Person;
             if (who.Team != home) onlyHome[(int)who.Role] = false;
             if (person != who) Switch(who.Role, who.Id);
-            else if ((change.Field.Index < 0 || change.Field.Index == 105 && sortKey == nameof(Row.Age)) && Roster.Items.IsLiveSorting == false) Filter(who.Id);
-            if (change.Field.Index >= 0 && !(section == "档案" && change.Field.Group == "合同")) section = PageFor(change.Field.Group);
+            else if ((linked.Length != 0 || change.Field.Index < 0 || change.Field.Index == 105 && sortKey == nameof(Row.Age)) && Roster.Items.IsLiveSorting == false) Filter(restore: who);
+            if (change.Field.Name == "竞技状态") section = "竞技状态";
+            if (recovery == null && change.Field.Index >= 0 && !(section == "档案" && change.Field.Group == "合同")) section = PageFor(change.Field.Group);
             Draw();
         }
         catch (Exception ex) { LiveError(session, ex); }

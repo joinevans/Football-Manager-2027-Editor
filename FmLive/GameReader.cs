@@ -7,7 +7,9 @@ public enum GameBuild { Steam, GamePass }
 
 internal interface IGameMemory : IDisposable
 {
+    int? ProcessId => null;
     ulong Module { get; }
+    ulong ProfileModule => 0;
     GameBuild Build { get; }
     bool IsAlive { get; }
     bool Read(ulong address, Span<byte> buffer);
@@ -33,7 +35,7 @@ public sealed record RosterStats(int Slots, int Recognized, int Unreadable, int 
 }
 internal enum SkipReason { Unreadable, Identity, Ability, Attributes, NoName }
 internal readonly record struct World(RosterRange Players, RosterRange Staff, DateOnly Date, ulong? Loads);
-internal readonly record struct Identity(ulong Class, uint Id, DateOnly Birthday, ulong Team,
+internal readonly record struct Identity(ulong Class, uint Index, uint Id, DateOnly Birthday, ulong Team,
     ulong Contract, byte Job, ulong Full, ulong First, ulong Last, ulong Common);
 internal sealed record Entry(ulong Slot, ulong Address, Identity Identity, byte[] Ratings, bool Dual)
 {
@@ -170,7 +172,7 @@ internal sealed partial class GameReader(IGameMemory memory)
             team = Ptr(c, 0x10);
             job = c[0x26];
         }
-        var key = new Identity(type, id, dob.Value, team, contract, job,
+        var key = new Identity(type, BitConverter.ToUInt32(b[(core + 8)..]), id, dob.Value, team, contract, job,
             Ptr(b, core + 0x40), Ptr(b, core + 0x50), Ptr(b, core + 0x58), Ptr(b, core + 0x60));
         var ratings = new byte[raw.Length + 4];
         b.Slice(ability, 4).CopyTo(ratings);
@@ -207,17 +209,14 @@ internal sealed partial class GameReader(IGameMemory memory)
                 var entry = ReadEntry(range.Start + (uint)(8 * i), Ptr(slots, i * 8), player, out var reason);
                 if (entry == null) { skipped[(int)reason]++; continue; }
                 var key = entry.Identity;
-                var full = Name(key.Full);
-                var name = Name(key.Common, true);
-                if (name.Length == 0) name = (Name(key.First, true) + " " + Name(key.Last, true)).Trim();
-                if (name.Length == 0) name = full;
+                var parts = AddNames(key);
+                var name = parts.Display;
                 if (name.Length == 0) { skipped[(int)SkipReason.NoName]++; continue; }
-                AddNames(key);
                 var team = Team(key.Team);
                 Role role = player ? Role.Player : key.Class == memory.Module + layout.Manager ? Role.Manager : Role.Staff;
                 var p = new Person
                 {
-                    Id = key.Id, Role = role, Name = name, FullName = full.Length == 0 ? name : full,
+                    Id = key.Id, Role = role, Name = name, FullName = parts.Full.Length == 0 ? name : parts.Full,
                     Birthday = key.Birthday, Team = team.Key, TeamName = team.Name, JobCode = key.Job,
                     Position = player ? LiveSession.BestPosition(entry.Ratings) : StaffDirectory.Title(key.Job),
                     AllFields = player ? LiveSession.PlayerFields : LiveSession.StaffFields

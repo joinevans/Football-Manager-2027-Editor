@@ -9,7 +9,7 @@ internal sealed class Archive
 {
     internal record Entry(string Name, int Slot, int Offset, int Size, int Length);
     private readonly byte[] file, index;
-    private readonly List<Entry> entries = [];
+    private readonly List<Entry> entries;
     private readonly Entry database;
     internal readonly byte[] Db;
     internal readonly string Version, Manager, Club;
@@ -21,10 +21,9 @@ internal sealed class Archive
         if (!ok) throw new InvalidDataException("存档目录、数据长度或文件格式不符合预期。");
     }
 
-    static byte[] ReadFrame(byte[] bytes, int start, int size, int limit)
+    static byte[] ReadFrame(Stream input, int limit)
     {
-        using var input = new MemoryStream(bytes, start, size, false);
-        using var stream = new DecompressionStream(input);
+        using var stream = new DecompressionStream(input, leaveOpen: true);
         using var output = new MemoryStream(Math.Min(limit, 8 << 20));
         byte[] buf = new byte[65536];
         int n;
@@ -45,14 +44,22 @@ internal sealed class Archive
         return Encoding.UTF8.GetString(data);
     }
 
-    internal Archive(byte[] bytes)
+    // FMF offsets are relative to the header, including in an embedded archive.
+    internal static (byte[] Index, List<Entry> Entries) ReadIndex(Stream source, int limit = 32 << 20)
     {
-        file = bytes;
+        long origin = source.Position, size = source.Length - origin;
+        Span<byte> header = stackalloc byte[26];
+        Check(size > 36);
+        source.ReadExactly(header);
         ReadOnlySpan<byte> magic = [2, 1, 102, 109, 102, 46, 8, 0, 0];
-        Check(file.Length > 36 && file.AsSpan().StartsWith(magic) && BitConverter.ToInt64(file, 17) == 17 && file[25] == 3);
-        int end = checked((int)BitConverter.ToInt64(file, 9) + 9);
-        Check(end >= 26 && end <= file.Length - 9 && file.AsSpan(end).StartsWith(magic));
-        index = ReadFrame(file, end + 9, file.Length - end - 9, 32 << 20);
+        Check(header.StartsWith(magic) && BitConverter.ToInt64(header[17..]) == 17 && header[25] == 3);
+        int end = checked((int)BitConverter.ToInt64(header[9..]) + 9);
+        Check(end >= 26 && end <= size - 9);
+        source.Position = origin + end;
+        source.ReadExactly(header[..9]);
+        Check(header.StartsWith(magic));
+        var index = ReadFrame(source, limit);
+        List<Entry> entries = [];
         using var r = new BinaryReader(new MemoryStream(index));
         void Folder(int depth)
         {
@@ -82,6 +89,14 @@ internal sealed class Archive
             cursor = checked(cursor + e.Size);
         }
         Check(cursor == end - 26);
+        return (index, entries);
+    }
+
+    internal Archive(byte[] bytes)
+    {
+        file = bytes;
+        using var stream = new MemoryStream(file, false);
+        (index, entries) = ReadIndex(stream);
         database = entries.Single(x => x.Name == "game_db.dat");
         using var summary = new BinaryReader(new MemoryStream(Extract(entries.Single(x => x.Name == "save_game_summary.dat"))));
         summary.BaseStream.Position = 8;
@@ -104,7 +119,8 @@ internal sealed class Archive
 
     byte[] Extract(Entry e)
     {
-        var data = ReadFrame(file, 26 + e.Offset, e.Size, e.Length);
+        using var input = new MemoryStream(file, 26 + e.Offset, e.Size, false);
+        var data = ReadFrame(input, e.Length);
         Check(data.Length == e.Length);
         return data;
     }

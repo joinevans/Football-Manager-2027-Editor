@@ -32,11 +32,12 @@ public partial class LiveDialog : Window
         return dialog.ShowDialog() == true ? dialog.Instances.SelectedItem as GameInstance : null;
     }
 
-    public static int? Edit(MainWindow owner, IPersonSource session, Person person, Field field)
+    public static int? Edit(MainWindow owner, IPersonSource session, Person person, Field field,
+        AbilityMode mode = AbilityMode.Manual)
     {
         bool live = session is LiveSession;
         var dialog = new LiveDialog(owner, $"{T("修改")} {MainWindow.FieldLabel(field)}",
-            $"{person.Name}    UID {person.Id}\n{person.TeamName}    CA {session.Current(person)}    PA {session.Potential(person)}",
+            $"{person.Name}    {T(live ? "游戏 UID" : "存档 ID")} {person.Id}\n{person.TeamName}    CA {session.Current(person)}    PA {session.Potential(person)}",
             RangeText(field) + "  " + (live ? T("请确认人物和当前数值与暂停的游戏一致。") : T("另存新档后生效。")),
             live ? T("应用到游戏") : T("确认修改"));
         if (field.Kind == Storage.Money)
@@ -53,6 +54,23 @@ public partial class LiveDialog : Window
         dialog.NewValue.MaxLength = field.Kind == Storage.Date ? 10 : Math.Max(3, field.Max.ToString().Length);
         if (dialog.NewValue.MaxLength > 4) dialog.NewValue.Width = 148;
         dialog.NewValue.Text = field.Format(session.Value(person, field));
+        if (session is LiveSession game && field.Index is >= 0 and < 54 && mode != AbilityMode.Manual)
+        {
+            int revision = game.Revision;
+            var hint = dialog.Warning.Text;
+            dialog.NewValue.TextChanged += (_, _) =>
+            {
+                if (revision != game.Revision || game.ReadOnlyReason(person, field) != null)
+                {
+                    dialog.Confirm.IsEnabled = false;
+                    dialog.Warning.Text = T("游戏状态已变化，未应用原输入。请核对刷新后的数值。");
+                    return;
+                }
+                dialog.Confirm.IsEnabled = field.TryParse(dialog.NewValue.Text, out int proposed);
+                var estimate = dialog.Confirm.IsEnabled ? MainWindow.EstimateText(game.Plan(person, field, proposed, mode)) : "";
+                dialog.Warning.Text = estimate.Length == 0 ? hint : hint + "\n" + estimate;
+            };
+        }
         dialog.Loaded += (_, _) => { dialog.NewValue.Focus(); dialog.NewValue.SelectAll(); };
         return dialog.ShowDialog() == true && field.TryParse(dialog.NewValue.Text, out int v) ? v : null;
     }

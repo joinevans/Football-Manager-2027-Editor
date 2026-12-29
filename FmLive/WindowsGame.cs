@@ -19,7 +19,9 @@ internal sealed class WindowsGame : IGameMemory
     const uint Query = 0x400, WriteVm = 0x20, OperateVm = 0x8;
     readonly SafeProcessHandle reader;
     readonly int pid;
+    public int? ProcessId => pid;
     public ulong Module { get; }
+    public ulong ProfileModule { get; }
     public GameBuild Build { get; }
     public bool IsAlive => !reader.IsClosed && WaitForSingleObject(reader, 0) == 0x102; // WAIT_TIMEOUT
 
@@ -92,6 +94,13 @@ internal sealed class WindowsGame : IGameMemory
             using var module = Plugin(process) ?? throw new InvalidOperationException("未找到 game_plugin.dll，请等待 FM27 完成加载。");
             Module = (ulong)module.BaseAddress;
             Build = Identify(module.ModuleMemorySize, game.Version);
+            // The Unity UI has its own build. An unknown UI must not affect
+            // ordinary roster access or inherit another release's offsets.
+            using var ui = process.Modules.Cast<ProcessModule>().FirstOrDefault(m =>
+                string.Equals(m.ModuleName, "GameAssembly.dll", StringComparison.OrdinalIgnoreCase));
+            if (Build == GameBuild.Steam && ui is { ModuleMemorySize: 0x3DC6000 } &&
+                ImageTimestamp((ulong)ui.BaseAddress, ui.ModuleMemorySize) == 0x6B1BD409)
+                ProfileModule = (ulong)ui.BaseAddress;
         }
         catch
         {
@@ -101,18 +110,22 @@ internal sealed class WindowsGame : IGameMemory
     }
 
     // Check the loaded image, not the file on disk, which may have just been updated.
-    GameBuild Identify(int size, string version)
+    uint? ImageTimestamp(ulong image, int size)
     {
         Span<byte> header = stackalloc byte[84];
-        if (size < header.Length || !Read(Module, header) || !header.StartsWith("MZ"u8))
-            throw new InvalidDataException("无法读取 FM27 游戏模块头。");
+        if (size < header.Length || !Read(image, header) || !header.StartsWith("MZ"u8)) return null;
         int pe = BinaryPrimitives.ReadInt32LittleEndian(header[60..]);
-        if (pe < 64 || pe > size - header.Length || !Read(Module + (uint)pe, header) ||
+        if (pe < 64 || pe > size - header.Length || !Read(image + (uint)pe, header) ||
             !header.StartsWith("PE\0\0"u8) || BinaryPrimitives.ReadUInt16LittleEndian(header[4..]) != 0x8664 ||
             BinaryPrimitives.ReadUInt16LittleEndian(header[24..]) != 0x20B ||
-            BinaryPrimitives.ReadInt32LittleEndian(header[80..]) != size)
+            BinaryPrimitives.ReadInt32LittleEndian(header[80..]) != size) return null;
+        return BinaryPrimitives.ReadUInt32LittleEndian(header[8..]);
+    }
+
+    GameBuild Identify(int size, string version)
+    {
+        uint timestamp = ImageTimestamp(Module, size) ??
             throw new InvalidDataException("FM27 模块格式或大小不符，无法连接。");
-        uint timestamp = BinaryPrimitives.ReadUInt32LittleEndian(header[8..]);
         return (timestamp, size) switch
         {
             (0x6B1BD38E, 0x188FF000) => GameBuild.Steam,

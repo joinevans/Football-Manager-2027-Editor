@@ -4,6 +4,15 @@
 
 ## 简体中文
 
+### v1.3.0 · 人物跟随、竞技状态与执教倾向
+
+- 在 Steam Windows 27314995 中打开人物页，按 F8 定位，或开启「自动跟随」。程序读取当前人物 UID，不使用截图和 OCR。Game Pass 可用名单搜索。
+- 球员可重新估算 CA，在线编辑球员和职员的基础属性时可预览 CA / PA 联动，整组撤销。
+- 在线档案增加国籍、出生地、国家队数据、梯队归属、球衣号码、出场约定、挂牌状态、执教证书和阵型偏好。
+
+- 在线可单独调整球员锐度、体力、疲劳和士气，查看伤病明细与扩展档案。修复了伤病列表读取。
+- 新增 24 项职员执教倾向，在线和离线均支持，不联动 CA / PA。待核实字段只读。 [查看字段说明](docs/FIELDS.md)
+
 ### v1.2.3 · 在线改名、青训转会和名单统计
 
 - 在线姓名改为直接输入，支持多项一起提交、撤销和重做。常用名和档案全名可分别修改。
@@ -86,6 +95,14 @@
 
 ## English
 
+### v1.3.0 · Profile follow, fitness and coaching preferences
+
+- On Steam Windows build 27314995, open a profile and press F8 or enable auto-follow. The editor reads the current UID without screenshots or OCR. Use roster search on Game Pass.
+- Re-estimate player CA and preview linked CA/PA changes for players and staff before applying or undoing the group.
+
+- Live profiles now show injuries and additional details. Edit match sharpness, condition, fatigue and morale individually. Fixed injury list reading.
+- Edit 24 staff preferences online or in a save without changing CA or PA. Unconfirmed fields are read-only. [Field guide in Chinese](docs/FIELDS.md)
+
 **Release history** · [Getting started](README.md#english)
 
 - **v1.2.3** — Type names directly in the live editor and undo or redo a group of changes together. Fixed missing contract and transfer controls for eligible youth and reserve players. Added club-wide filtering, roster counts and reasons for skipped records. Live name changes remain experimental.
@@ -105,6 +122,14 @@
 ---
 
 ## Français
+
+### v1.3.0 · Suivi des profils, état physique et préférences
+
+- Sur Steam Windows 27314995, ouvrez une fiche et appuyez sur F8 ou activez le suivi automatique. La lecture de l’UID ne nécessite ni capture ni OCR. Sur Game Pass, utilisez la recherche.
+- Réestimez la CA des joueurs et vérifiez les ajustements de CA/PA liés aux attributs des joueurs et du staff. Annulez le groupe en une fois.
+
+- Les fiches en jeu affichent les blessures et de nouvelles informations. Ajustez séparément le rythme de match, la condition physique, la fatigue et le moral. Lecture des blessures corrigée.
+- Modifiez 24 préférences du staff en jeu ou dans une sauvegarde sans changer la CA ni la PA. Les champs incertains restent en lecture seule. [Guide des champs en chinois](docs/FIELDS.md)
 
 **Historique des versions** · [Prise en main](README.md#français)
 
@@ -126,6 +151,14 @@
 
 ## Deutsch
 
+### v1.3.0 · Profilwechsel, Fitness und Trainerpräferenzen
+
+- Öffne auf Steam Windows 27314995 ein Profil und drücke F8 oder aktiviere die automatische Verfolgung. Die UID wird ohne Bildschirmfoto oder OCR gelesen. Nutze bei Game Pass die Listensuche.
+- Spieler-CA neu schätzen, gekoppelte CA/PA-Änderungen bei Spielern und Mitarbeitern prüfen und gemeinsam rückgängig machen.
+
+- Erweiterte Live-Profile mit korrigierter Verletzungsanzeige. Spielpraxis, Kondition, Ermüdung und Moral lassen sich einzeln ändern.
+- 24 Mitarbeiterpräferenzen im Spiel und in Spielständen bearbeiten, ohne CA oder PA zu ändern. Unbestätigte Felder sind schreibgeschützt. [Feldübersicht auf Chinesisch](docs/FIELDS.md)
+
 **Versionsverlauf** · [Erste Schritte](README.md#deutsch)
 
 - **v1.2.3** — Namen lassen sich direkt eingeben und Änderungen gemeinsam rückgängig machen oder wiederholen. Vertrags- und Transferoptionen für berechtigte Jugend- und Reservespieler korrigiert. Vereinsfilter, Kaderzahlen und Gründe für übersprungene Einträge ergänzt. Namensänderungen im Live-Editor bleiben experimentell.
@@ -145,6 +178,14 @@
 ---
 
 ## 日本語
+
+### v1.3.0 · プロフィール追従、コンディションと指導傾向
+
+- Steam Windows 27314995 では人物画面で F8 を押すか、自動追従を有効にします。画面撮影や OCR を使わずに UID を読み取ります。Game Pass では名簿から検索してください。
+- 選手の CA を再推定できます。選手とスタッフの属性に連動する CA / PA を適用前に確認し、まとめて取り消せます。
+
+- オンラインで試合勘、コンディション、疲労、士気を個別に調整できます。プロフィールを拡充し、負傷一覧の読み取りを修正しました。
+- スタッフの指導傾向 24 項目をオンラインとオフラインで編集できます。CA と PA は変わりません。未確認の項目は閲覧専用です。 [項目の解説（中国語）](docs/FIELDS.md)
 
 **更新履歴** · [はじめに](README.md#日本語)
 
@@ -166,6 +207,14 @@
 
 ## 한국어
 
+### v1.3.0 · 프로필 추적, 경기 상태 및 지도 성향
+
+- Steam Windows 27314995에서는 인물 화면에서 F8을 누르거나 자동 추적을 켜세요. 화면 캡처나 OCR 없이 UID를 읽습니다. Game Pass에서는 명단 검색을 이용하세요.
+- 선수 CA를 다시 추정하고 선수와 스태프의 연동 CA/PA 변경 사항을 미리 확인하거나 한 번에 취소할 수 있습니다.
+
+- 온라인에서 경기 감각, 체력, 피로, 사기를 개별 조정할 수 있습니다. 프로필 정보를 추가하고 부상 목록 읽기 오류를 수정했습니다.
+- 온라인과 오프라인에서 스태프 성향 24개를 CA 및 PA 변경 없이 편집할 수 있습니다. 미확인 항목은 읽기 전용입니다. [항목 안내서 중국어판](docs/FIELDS.md)
+
 **업데이트 기록** · [시작하기](README.md#한국어)
 
 - **v1.2.3** — 이름을 직접 입력하고 여러 변경을 한 번에 취소하거나 다시 실행할 수 있습니다. 조건을 충족한 유소년 및 2군 선수의 계약과 이적 항목이 표시되지 않던 문제를 수정했습니다. 구단 단위 필터, 명단 통계, 건너뛴 이유를 추가했습니다. 실시간 이름 변경은 실험 기능입니다.
@@ -186,6 +235,14 @@
 
 ## Italiano
 
+### v1.3.0 · Profili, condizione e preferenze dello staff
+
+- Su Steam Windows 27314995 apri un profilo e premi F8 o attiva il monitoraggio automatico. L’editor legge l’UID senza schermate o OCR. Su Game Pass usa la ricerca nell’elenco.
+- Ricalcola la stima della CA dei giocatori. Controlla l’anteprima delle modifiche collegate a CA e PA di giocatori e staff e annullale insieme.
+
+- Profili in gioco ampliati e lettura degli infortuni corretta. Puoi regolare separatamente ritmo partita, condizione, affaticamento e morale.
+- Modifica 24 preferenze dello staff in gioco o nel salvataggio senza cambiare CA e PA. I campi da verificare sono in sola lettura. [Guida ai campi in cinese](docs/FIELDS.md)
+
 **Cronologia delle versioni** · [Primi passi](README.md#italiano)
 
 - **v1.2.3** — Inserimento diretto dei nomi con annullamento e ripristino in gruppo. Ripristinati contratti e trasferimenti per i giocatori idonei delle giovanili e delle riserve. Aggiunti filtro per club, conteggi e motivi delle esclusioni. La modifica dei nomi in diretta resta sperimentale.
@@ -205,6 +262,14 @@
 ---
 
 ## Español
+
+### v1.3.0 · Seguimiento de perfiles, estado físico y preferencias
+
+- En Steam Windows 27314995 abre una ficha y pulsa F8 o activa el seguimiento automático. Se lee el UID sin capturas ni OCR. En Game Pass usa la búsqueda en la lista.
+- Vuelve a estimar la CA de los jugadores, revisa los cambios vinculados de CA y PA de jugadores y personal y deshazlos en grupo.
+
+- Se ampliaron los perfiles en vivo y se corrigió la lectura de lesiones. Ajusta por separado el ritmo de partido, la condición física, la fatiga y la moral.
+- Edita 24 preferencias del personal en el juego o en la partida guardada sin cambiar la CA ni la PA. Los campos pendientes de verificación son de solo lectura. [Guía de campos en chino](docs/FIELDS.md)
 
 **Historial de versiones** · [Primeros pasos](README.md#español)
 

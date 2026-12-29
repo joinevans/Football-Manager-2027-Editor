@@ -24,7 +24,15 @@ static class Program
     public static void Main(string[] args)
     {
         AppContext.SetSwitch("Switch.System.Windows.Media.ShouldRenderEvenWhenNoDisplayDevicesAreAvailable", true);
-        if (args.FirstOrDefault() == "--live") { LiveFixture.Run(); LiveView.Run(args.ElementAtOrDefault(1)); return; }
+        if (args.FirstOrDefault() == "--live")
+        {
+            LiveFixture.Run();
+            LiveFixture.ProfileFactsCases();
+            LiveFixture.StaffStyleCases();
+            LiveView.Run(args.ElementAtOrDefault(1));
+            return;
+        }
+        if (args.FirstOrDefault() == "--profile") { ProfileView.Run(); return; }
         string file = Path.GetFullPath(args[0]);
         byte[] hash = SHA256.HashData(File.ReadAllBytes(file));
         var c = new Career(file);
@@ -94,6 +102,11 @@ static class Program
         var chiefDoctor = active.Single(x => x.Position == "首席医生");
         Check(active.Count(x => x.Position == "理疗师") == 4 && active.Count(x => x.Position == "球探") == 6 && active.Count(x => x.Position == "运动科学团队主管") == 1, "team role counts");
         VerifyDetails(c, me);
+        var refs = Career.StaffReferences(c, coach).ToArray();
+        Check(refs.Length == 5 && refs.All(x => x.Value is >= 1 and <= 20) &&
+            Career.Fields(coach).Where(f => f.Index is >= 0 and < 52).Concat(refs.Select(x => x.Field))
+                .Select(f => f.Index).Distinct().Count() == 52, "offline ratings cover all staff slots");
+        Reject<ArgumentException>(() => c.Set(coach, refs[0].Field, 10), "unconfirmed ratings are read-only");
         var tactic = Attr(me, "战术");
         var auto = c.Plan(me, tactic, 20, AbilityMode.PreserveGap);
         Console.WriteLine(auto.Note);
@@ -102,6 +115,10 @@ static class Program
         foreach (var e in auto.Edits) c.Set(me, e.Field, e.After);
         foreach (var e in c.Plan(me, tactic, 14, AbilityMode.PreserveGap).Edits) c.Set(me, e.Field, e.After);
         Check(!c.Changes.Any(), "cap reversible");
+        c.Set(player, Attr(player, "当前能力 CA"), 20);
+        var recalc = c.Reestimate(player, AbilityMode.RaiseLimit);
+        Check(recalc.Edits[0].After > 20 && c.Current(player) == 20, "player estimate independent of low CA, preview only");
+        c.Reset();
         var linked = c.Plan(player, Attr(player, "抢断"), 20, AbilityMode.PreserveGap);
         Console.WriteLine(linked.Note);
         Check(linked.Edits.Length == 3, "player linked adjustment");
@@ -126,13 +143,20 @@ static class Program
             c.Set(analyst, Attr(analyst, "数据分析"), c.Value(analyst, Attr(analyst, "数据分析")) == 20 ? 19 : 20);
             c.Set(physio, Attr(physio, "理疗"), c.Value(physio, Attr(physio, "理疗")) == 20 ? 19 : 20);
             c.Set(chiefDoctor, Attr(chiefDoctor, "理疗"), 19);
+            foreach (string label in new[] { "比赛节奏", "战术多样性" })
+            {
+                var style = Attr(coach, label);
+                int next = c.Value(coach, style) == 20 ? 1 : 20;
+                Check(c.Plan(coach, style, next, AbilityMode.PreserveGap).Edits.Length == 1, label + " independent of CA/PA");
+                c.Set(coach, style, next);
+            }
             Reject<IOException>(() => c.SaveAs(file), "no overwrite");
             c.SaveAs(temp);
             Reject<IOException>(() => c.SaveAs(temp), "no overwrite of previous output");
             var reopened = new Career(temp);
             var all = reopened.People.ToDictionary(p => p.Id);
             Check(all.Count == c.People.Count && c.People.All(p => all.TryGetValue(p.Id, out var q) && p.Name == q.Name && p.Role == q.Role && Career.Fields(p).All(f => c.Value(p, f) == reopened.Value(q, f))), "every exposed field across all records");
-            Check(c.Changes.Count == 14 && reopened.Changes.Count == 0, "14 independent changes");
+            Check(c.Changes.Count == 16 && reopened.Changes.Count == 0, "16 independent changes");
             Check(c.People.All(p =>
             {
                 var q = all[p.Id];
@@ -409,6 +433,17 @@ static class Program
         var inputs = (Dictionary<Field, TextBox>)typeof(MainWindow).GetField("boxes", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(win)!;
         Page("职员能力");
         Check(inputs.ContainsKey(Attr(me, "适应性")), "manager adaptability in management");
+        Page("执教倾向");
+        var tempo = Attr(me, "比赛节奏");
+        var styleBox = inputs[tempo];
+        int tempoBefore = c.Value(me, tempo);
+        Check(inputs.Count == 26 && !styleBox.IsReadOnly && ((Panel)win.FindName("ExtraInfo")).Children[0] is
+            Expander { Content: WrapPanel { Children.Count: 5 } }, "offline manager style page");
+        styleBox.Text = tempoBefore == 20 ? "1" : "20";
+        Invoke("Commit", styleBox);
+        Check(c.Changes.Count == 1 && c.Value(me, tempo) != tempoBefore, "offline style edit without ability changes");
+        Invoke("History", false);
+        Check(c.Changes.Count == 0 && inputs[tempo].Text == tempoBefore.ToString(), "offline style undo");
         Page("语言");
         Check(inputs[Attr(me, "英语")].Text == "10", "manager languages");
         Page("职员能力");

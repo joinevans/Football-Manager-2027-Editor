@@ -1,4 +1,27 @@
 zh	en	fr	de	ja	ko	it	es
+当前在线名单中没有此人物	Not in the current live roster	Absent de la liste en jeu actuelle	Nicht in der aktuellen Spielliste	現在のゲーム内名簿にいません	현재 게임 명단에 없는 인물입니다	Non presente nell’elenco di gioco attuale	No figura en la lista actual del juego
+定位人物	Find profile	Trouver le profil	Profil finden	人物を検索	프로필 찾기	Trova profilo	Buscar perfil
+自动跟随	Auto-follow	Suivi auto	Auto-Folgen	自動追従	자동 추적	Segui auto	Seguir auto
+直接从游戏内存读取当前资料页的人物 UID，无需在游戏中显示编号。	Reads the current profile’s UID directly from game memory. You don’t need to display IDs in the game.	L’UID du profil ouvert est lu directement dans la mémoire du jeu. Inutile d’afficher les identifiants dans le jeu.	Liest die UID des aktuellen Profils direkt aus dem Spielspeicher. Die IDs müssen im Spiel nicht eingeblendet sein.	現在のプロフィールの UID をゲームのメモリから直接読み取ります。ゲーム内で ID を表示する必要はありません。	게임 메모리에서 현재 프로필의 UID를 직접 읽습니다. 게임 내에서 ID를 표시할 필요가 없습니다.	Legge l’UID del profilo aperto direttamente dalla memoria del gioco. Non occorre mostrare gli ID nel gioco.	Lee el UID del perfil actual directamente de la memoria del juego. No hace falta mostrar los identificadores en el juego.
+请在游戏中打开球员或职员资料页	Open a player or staff profile in the game.	Ouvrez le profil d’un joueur ou d’un membre du staff dans le jeu.	Öffne im Spiel das Profil eines Spielers oder Mitarbeiters.	ゲームで選手またはスタッフのプロフィールを開いてください。	게임에서 선수 또는 스태프 프로필을 여세요.	Apri il profilo di un giocatore o di un membro dello staff nel gioco.	Abre el perfil de un jugador o empleado en el juego.
+请切回游戏，等待识别当前人物	Switch back to the game and wait for the current profile to be identified.	Revenez au jeu et attendez que le profil soit identifié.	Wechsle zurück ins Spiel und warte, bis das aktuelle Profil erkannt wird.	ゲームに戻り、表示中の人物が特定されるまでお待ちください。	게임으로 돌아가 현재 프로필이 식별될 때까지 기다리세요.	Torna al gioco e attendi che il profilo attuale venga identificato.	Vuelve al juego y espera a que se identifique el perfil actual.
+暂时无法读取游戏中的人物 UID	The in-game profile UID is currently unavailable.	L’UID du profil en jeu est temporairement indisponible.	Die Profil-UID im Spiel ist derzeit nicht verfügbar.	現在、ゲーム内の人物の UID を読み取れません。	현재 게임 내 프로필의 UID를 읽을 수 없습니다.	Al momento non è possibile leggere l’UID del profilo nel gioco.	No se puede leer el UID del perfil del juego en este momento.
+未找到唯一匹配的人物，已保留当前选择	No unique match. Your selection is unchanged.	Aucune correspondance unique. La sélection reste inchangée.	Keine eindeutige Übereinstimmung. Die Auswahl bleibt unverändert.	人物を一意に特定できなかったため、現在の選択を維持しました。	한 명으로 특정할 수 없어 현재 선택을 유지했습니다.	Nessuna corrispondenza univoca. La selezione resta invariata.	No hay una coincidencia única. Se mantiene la selección actual.
+F8 已被占用，请使用定位按钮	F8 is in use. Use the Find profile button.	F8 est déjà utilisée. Cliquez sur « Trouver le profil ».	F8 ist bereits belegt. Klicke auf „Profil finden“.	F8 は使用中です。「人物を検索」を押してください。	F8이 이미 사용 중입니다. 프로필 찾기 버튼을 누르세요.	F8 è già in uso. Usa il pulsante Trova profilo.	F8 está en uso. Pulsa «Buscar perfil».
+已定位	Found	Profil trouvé	Profil gefunden	特定済み	찾음	Profilo trovato	Perfil encontrado
+开启后仅在游戏处于前台时跟随，切回编辑器即可暂停。	Auto-follow runs only while the game is in the foreground. Switch back to the editor to pause it.	Le suivi ne fonctionne que si le jeu est au premier plan. Revenez à l’éditeur pour le suspendre.	Die automatische Erkennung läuft nur, wenn das Spiel im Vordergrund ist. Wechsle zum Editor, um sie anzuhalten.	ゲームが最前面のときだけ自動で追従します。エディターに戻ると一時停止します。	게임이 활성 창일 때만 자동 추적합니다. 편집기로 돌아가면 일시 정지됩니다.	Il profilo viene seguito solo quando il gioco è in primo piano. Torna all’editor per mettere in pausa.	El seguimiento solo funciona cuando el juego está en primer plano. Vuelve al editor para pausarlo.
+恢复状态	Restore fitness	Récupération	Regeneration	状態を回復	상태 회복	Recupero	Recuperación
+比赛锐度	Match sharpness	Rythme de match	Spielpraxis	試合勘	경기 감각	Ritmo partita	Ritmo de partido
+体力	Condition	Condition physique	Kondition	コンディション	체력	Condizione	Condición física
+疲劳	Fatigue	Fatigue	Ermüdung	疲労	피로	Affaticamento	Fatiga
+士气	Morale	Moral	Moral	士気	사기	Morale	Moral
+伤病	Injury	Blessure	Verletzung	負傷	부상	Infortunio	Lesión
+天	days	jours	Tage	日	일	giorni	días
+伤病恢复时间缩短至今天，士气不清除不满。请先备份并暂停游戏。	Injury recovery moves to today. Morale does not remove concerns. Back up and pause first.	Retour de blessure aujourd’hui. Le moral ne supprime pas les griefs. Sauvegardez et mettez en pause.	Genesung heute. Moral löst keine Beschwerden. Vorher sichern und pausieren.	復帰日を今日にします。士気を上げても不満は残ります。バックアップ後に一時停止してください。	복귀일이 오늘로 바뀝니다. 사기를 올려도 불만은 남습니다. 백업 후 일시 정지하세요.	Rientro oggi. Il morale non cancella i malumori. Crea una copia e metti in pausa.	Regreso hoy. La moral no elimina las quejas. Haz una copia y pausa el juego.
+重新估算 CA	Recalculate CA	Réestimer la CA	CA neu schätzen	CA を再推定	CA 재추정	Ricalcola CA	Recalcular CA
+同位置有效样本不足，无法估算。	Insufficient data for this position.	Données insuffisantes pour ce poste.	Zu wenige Daten für diese Position.	同じポジションのデータが不足しています。	같은 포지션의 데이터가 부족합니다.	Dati insufficienti per questo ruolo.	Faltan datos para esta posición.
+按当前属性和同位置球员估算，结果仅供参考。	Estimate based on current attributes and players in the same position.	Estimation selon les attributs actuels et les joueurs au même poste.	Schätzung anhand aktueller Attribute und Spieler auf derselben Position.	現在の能力値と同じポジションの選手に基づく参考値です。	현재 능력치와 같은 포지션의 선수에 기반한 추정치입니다.	Stima basata sugli attributi attuali e sui giocatori dello stesso ruolo.	Estimación basada en los atributos actuales y los jugadores de la misma posición.
+本次调整未改变取整后的 CA。	Rounded CA is unchanged.	La CA arrondie reste identique.	Die gerundete CA bleibt gleich.	四捨五入後の CA は変わりません。	반올림한 CA는 그대로입니다.	La CA arrotondata non cambia.	La CA redondeada no cambia.
 当前显示	Shown	Affichés	Angezeigt	表示中	표시 중	Visualizzati	Mostrados
 已扫描	Scanned	Analysés	Geprüft	スキャン済み	검색 완료	Analizzati	Analizados
 已识别	Recognized	Identifiés	Erkannt	認識済み	인식됨	Riconosciuti	Reconocidos
@@ -447,3 +470,91 @@ zh	en	fr	de	ja	ko	it	es
 操作失败	Failed	Échec	Fehler	失敗	실패	Errore	Error
 熟练度	Proficiency	Maîtrise	Kenntnis	習熟度	숙련도	Livello	Dominio
 保存失败	Save failed. Check the destination and keep your original.	Échec de sauvegarde. Vérifiez le dossier et gardez l’original.	Speichern fehlgeschlagen. Ziel prüfen und Original behalten.	保存失敗。保存先を確認し元データを保管してください。	저장 실패. 경로를 확인하고 원본을 보관하세요.	Salvataggio fallito. Controlla la destinazione e conserva l’originale.	Error al guardar. Revisa la carpeta y conserva el original.
+执教倾向	Coaching preferences	Préférences de l’entraîneur	Trainerpräferenzen	指導傾向	지도 성향	Preferenze tecniche	Preferencias del entrenador
+进攻风格	Attacking style	Style offensif	Angriffsstil	攻撃スタイル	공격 스타일	Stile offensivo	Estilo ofensivo
+防守风格	Defensive style	Style défensif	Defensivstil	守備スタイル	수비 스타일	Stile difensivo	Estilo defensivo
+临场与训练	Matches and training	Matchs et entraînement	Spiel und Training	試合とトレーニング	경기 및 훈련	Partite e allenamento	Partidos y entrenamiento
+经营与管理	Business and management	Affaires et gestion	Geschäftsführung und Verwaltung	経営と管理	경영 및 관리	Affari e gestione	Negocios y gestión
+进攻倾向	Attacking intent	Mentalité offensive	Offensivdrang	攻撃志向	공격 성향	Propensione offensiva	Vocación ofensiva
+传球直接性	Passing directness	Jeu direct	Direktheit der Pässe	パスの直接性	패스 직선성	Passaggi diretti	Pases directos
+自由角色	Free roles	Rôles libres	Freie Rollen	フリーロール	자유 역할	Ruoli liberi	Roles libres
+使用组织核心	Use of a playmaker	Recours au meneur de jeu	Einsatz eines Spielmachers	司令塔の起用	플레이메이커 활용	Uso del regista	Uso de un organizador
+比赛节奏	Tempo	Rythme de jeu	Spieltempo	試合のテンポ	경기 템포	Ritmo di gioco	Ritmo de juego
+进攻宽度	Attacking width	Largeur offensive	Angriffsbreite	攻撃の幅	공격 폭	Ampiezza offensiva	Amplitud ofensiva
+盯人偏好	Marking preference	Type de marquage	Bevorzugte Deckung	マークの好み	선호 마크 방식	Marcatura preferita	Marcaje preferido
+造越位	Offside trap	Piège du hors-jeu	Abseitsfalle	オフサイドトラップ	오프사이드 트랩	Trappola del fuorigioco	Trampa del fuera de juego
+逼抢强度	Pressing intensity	Intensité du pressing	Pressingintensität	プレスの強度	압박 강도	Intensità del pressing	Intensidad de la presión
+回收防守	Dropping back	Repli défensif	Defensivrückzug	守備時の引き方	수비 시 후퇴	Ripiegamento difensivo	Repliegue defensivo
+防线深度	Defensive line depth	Profondeur du bloc défensif	Tiefe der Abwehrlinie	守備ラインの深さ	수비 라인 깊이	Profondità della difesa	Profundidad defensiva
+容忍粗野动作	Tolerance of rough play	Tolérance au jeu dur	Toleranz für hartes Spiel	ラフプレーの許容度	거친 플레이 허용도	Tolleranza al gioco duro	Tolerancia al juego duro
+换人倾向	Use of substitutes	Recours aux remplacements	Wechselneigung	選手交代の傾向	선수 교체 성향	Ricorso ai cambi	Uso de cambios
+华丽风格	Flamboyance	Jeu spectaculaire	Spektakuläres Spiel	華麗なプレー	화려한 플레이	Gioco spettacolare	Juego vistoso
+战术灵活性	Tactical flexibility	Flexibilité tactique	Taktische Flexibilität	戦術の柔軟性	전술 유연성	Flessibilità tattica	Flexibilidad táctica
+训练强度	Training intensity	Intensité de l’entraînement	Trainingsintensität	練習強度	훈련 강도	Intensità di allenamento	Intensidad del entrenamiento
+阵容轮换	Squad rotation	Rotation de l’effectif	Kaderrotation	選手のローテーション	선수단 로테이션	Rotazione della rosa	Rotación de plantilla
+战术多样性	Tactical variety	Variété tactique	Taktische Vielfalt	戦術の多様性	전술 다양성	Varietà tattica	Variedad táctica
+商业能力	Business acumen	Sens des affaires	Geschäftssinn	経営手腕	사업 수완	Fiuto per gli affari	Visión empresarial
+干预程度	Interference	Ingérence	Einmischung	介入度	간섭 정도	Ingerenza	Intervención
+耐心	Patience	Patience	Geduld	忍耐力	인내심	Pazienza	Paciencia
+资源	Resources	Ressources	Ressourcen	資源	자원	Risorse	Recursos
+引援倾向	Recruitment preferences	Préférences de recrutement	Transferpräferenzen	補強の傾向	영입 성향	Preferenze di mercato	Preferencias de fichajes
+心理战	Mind games	Guerre psychologique	Psychospiele	心理戦	심리전	Giochi psicologici	Juegos psicológicos
+球员指导	Player coaching	Encadrement des joueurs	Spielerbetreuung	選手指導	선수 지도	Guida dei giocatori	Orientación de jugadores
+球队数据评估	Team data evaluation	Évaluation des données de l’équipe	Teamdaten bewerten	チームデータ評価	팀 데이터 평가	Valutazione dati squadra	Evaluación de datos del equipo
+数据呈现	Data presentation	Présentation des données	Datenpräsentation	データの提示	데이터 표현	Presentazione dei dati	Presentación de datos
+未确认字段	Unverified fields	Champs non vérifiés	Ungeprüfte Felder	未確認の項目	미확인 항목	Campi non verificati	Campos sin verificar
+以下字段含义待核实，仅供查看。	These fields are read only until their meaning is verified.	Ces champs restent en lecture seule jusqu’à confirmation de leur signification.	Diese Felder sind schreibgeschützt, bis ihre Bedeutung geklärt ist.	以下の項目は意味が確認できるまで読み取り専用です。	다음 항목은 의미가 확인될 때까지 읽기 전용입니다.	Questi campi sono di sola lettura finché non ne viene verificato il significato.	Estos campos son de solo lectura hasta que se confirme su significado.
+倾向按 1–20 分显示，数值高低代表不同偏好。修改不联动 CA / PA，也不会直接改变俱乐部预算。	Preferences use a 1–20 scale. High and low values indicate different preferences. Changes do not adjust CA / PA or directly affect the club’s budget.	Les tendances vont de 1 à 20. Les valeurs basses et élevées indiquent des préférences différentes. Les modifications ne changent pas la CA / PA et n’agissent pas directement sur le budget du club.	Die Skala reicht von 1 bis 20. Hohe und niedrige Werte stehen für unterschiedliche Vorlieben. Änderungen lassen CA / PA unverändert und wirken sich nicht direkt auf das Vereinsbudget aus.	傾向は1〜20で表示され、数値の高低は好みの違いを示します。変更しても CA / PA は連動せず、クラブの予算にも直接影響しません。	성향은 1~20으로 표시되며 높은 값과 낮은 값은 서로 다른 선호도를 나타냅니다. 값을 바꿔도 CA / PA는 변하지 않으며 구단 예산에도 직접적인 영향을 주지 않습니다.	Le tendenze vanno da 1 a 20. Valori alti e bassi indicano preferenze diverse. Le modifiche non cambiano CA / PA e non incidono direttamente sul bilancio del club.	Las tendencias van de 1 a 20. Los valores altos y bajos indican preferencias distintas. Los cambios no modifican la CA / PA ni afectan directamente al presupuesto del club.
+数值超出已知范围，仅供查看	Value outside the known range. Read only.	Valeur hors de la plage connue. Lecture seule.	Wert außerhalb des bekannten Bereichs. Schreibgeschützt.	既知の範囲外の値のため読み取り専用です。	알려진 범위를 벗어난 값이므로 읽기 전용입니다.	Valore fuori dall’intervallo noto. Sola lettura.	Valor fuera del intervalo conocido. Solo lectura.
+竞技状态	Player fitness	État de forme	Fitness	選手の状態	선수 상태	Stato di forma	Estado de forma
+伤病记录	Injuries	Blessures	Verletzungen	負傷記録	부상 기록	Infortuni	Lesiones
+受伤日期	Injury date	Date de la blessure	Verletzungsdatum	負傷日	부상일	Data dell’infortunio	Fecha de la lesión
+总天数	Total days	Durée en jours	Dauer in Tagen	合計日数	총 일수	Giorni totali	Días totales
+剩余天数	Days remaining	Jours restants	Verbleibende Tage	残り日数	남은 일수	Giorni rimanenti	Días restantes
+预计恢复	Expected recovery	Guérison prévue	Voraussichtliche Genesung	回復予定日	회복 예정일	Recupero previsto	Recuperación prevista
+没有当前伤病	No current injuries	Aucune blessure en cours	Aktuell keine Verletzungen	現在、負傷はありません	현재 부상 없음	Nessun infortunio in corso	No hay lesiones activas
+无法确认	Unable to verify	Vérification impossible	Nicht überprüfbar	確認できません	확인 불가	Impossibile verificare	No se puede verificar
+锐度和体力按百分比输入，最多两位小数。疲劳可为负值，数值越小越轻。调整士气不会消除不满。	Enter match sharpness and condition as percentages with up to two decimal places. Fatigue can be negative. Lower values mean less fatigue. Changing morale does not resolve concerns.	Saisissez le rythme de match et la condition physique en pourcentage, avec deux décimales au maximum. La fatigue peut être négative. Plus la valeur est basse, moins le joueur est fatigué. Modifier le moral ne résout pas les motifs de mécontentement.	Gib Spielpraxis und Kondition als Prozentwerte mit bis zu zwei Nachkommastellen ein. Die Ermüdung kann negativ sein. Je niedriger der Wert, desto geringer die Ermüdung. Eine Änderung der Moral beseitigt keine Unzufriedenheit.	試合勘とコンディションはパーセントで、小数点以下2桁まで入力できます。疲労には負の値も使えます。値が小さいほど疲労が軽くなります。士気を変更しても不満は解消されません。	경기 감각과 체력은 백분율로 소수점 이하 두 자리까지 입력하세요. 피로는 음수도 가능하며 값이 낮을수록 덜 피로합니다. 사기를 조정해도 불만은 해소되지 않습니다.	Inserisci il ritmo partita e la condizione in percentuale, con un massimo di due decimali. L’affaticamento può avere valori negativi. Più basso è il valore, meno stanco è il giocatore. Modificare il morale non elimina i malumori.	Introduce el ritmo de partido y la condición física en porcentajes con un máximo de dos decimales. La fatiga puede tener valores negativos. Cuanto menor sea el valor, menor será la fatiga. Cambiar la moral no resuelve el descontento.
+仅显示可核实的伤病。请在游戏暂停时调整状态。	Only verified injuries are shown. Pause the game before adjusting player fitness.	Seules les blessures vérifiées sont affichées. Mettez le jeu en pause avant de modifier l’état de forme.	Es werden nur bestätigte Verletzungen angezeigt. Pausiere das Spiel, bevor du die Fitness änderst.	確認できた負傷のみ表示します。選手の状態を変更する際はゲームを一時停止してください。	확인된 부상만 표시됩니다. 게임을 일시 정지한 후 선수 상태를 조정하세요.	Vengono mostrati solo gli infortuni verificati. Metti il gioco in pausa prima di modificare lo stato di forma.	Solo se muestran las lesiones verificadas. Pausa el juego antes de ajustar el estado de forma.
+请输入百分比数值，最多两位小数。	Enter a percentage with up to two decimal places.	Saisissez un pourcentage avec deux décimales au maximum.	Gib einen Prozentwert mit bis zu zwei Nachkommastellen ein.	パーセントの値を小数点以下2桁までで入力してください。	백분율을 소수점 이하 두 자리까지 입력하세요.	Inserisci una percentuale con un massimo di due decimali.	Introduce un porcentaje con un máximo de dos decimales.
+国籍	Nationality	Nationalité	Nationalität	国籍	국적	Nazionalità	Nacionalidad
+出生地	Place of birth	Lieu de naissance	Geburtsort	出生地	출생지	Luogo di nascita	Lugar de nacimiento
+球衣号码	Shirt number	Numéro de maillot	Rückennummer	背番号	등번호	Numero di maglia	Dorsal
+执教证书	Coaching licence	Diplôme d’entraîneur	Trainerlizenz	指導者ライセンス	지도자 자격증	Patentino da allenatore	Licencia de entrenador
+无执教证书	No qualifications	Aucun diplôme	Keine Lizenz	資格なし	자격증 없음	Nessun patentino	Sin licencia
+洲际职业级	Continental Pro	Continental Pro	Kontinental Pro	大陸プロ	대륙 프로	Continentale Pro	Continental Pro
+洲际 A 级	Continental A	Continental A	Kontinental A	大陸 A 級	대륙 A급	Continentale A	Continental A
+洲际 B 级	Continental B	Continental B	Kontinental B	大陸 B 級	대륙 B급	Continentale B	Continental B
+洲际 C 级	Continental C	Continental C	Kontinental C	大陸 C 級	대륙 C급	Continentale C	Continental C
+国家 A 级	National A	National A	National A	国内 A 級	국내 A급	Nazionale A	Nacional A
+国家 B 级	National B	National B	National B	国内 B 級	국내 B급	Nazionale B	Nacional B
+国家 C 级	National C	National C	National C	国内 C 級	국내 C급	Nazionale C	Nacional C
+岗位代码	Job code	Code du poste	Stellencode	役職コード	직책 코드	Codice incarico	Código del puesto
+实际梯队	Playing squad	Équipe actuelle	Aktueller Kader	所属スカッド	현재 소속 팀	Squadra attuale	Plantilla actual
+签约梯队	Contracted squad	Équipe sous contrat	Vertragsteam	契約チーム	계약 팀	Squadra di contratto	Equipo contratante
+一线队	First team	Équipe première	Erste Mannschaft	トップチーム	1군	Prima squadra	Primer equipo
+其他梯队	Other squad	Autre équipe	Anderer Kader	その他のチーム	기타 팀	Altra squadra	Otro equipo
+队长职务	Captaincy	Capitanat	Kapitänsamt	キャプテン役	주장 직책	Ruolo di capitano	Capitanía
+队长	Captain	Capitaine	Kapitän	キャプテン	주장	Capitano	Capitán
+副队长	Vice-captain	Vice-capitaine	Vizekapitän	副キャプテン	부주장	Vicecapitano	Segundo capitán
+未担任	None	Aucun	Keines	なし	없음	Nessuno	Ninguna
+国家队出场 / 进球	International caps / goals	Sélections / buts	Länderspiele / Tore	代表出場 / 得点	국가대표 출전 / 득점	Presenze / gol in nazionale	Internacionalidades / goles
+U21 国家队出场 / 进球	U21 caps / goals	Sélections U21 / buts	U21-Länderspiele / Tore	U21 代表出場 / 得点	U21 대표 출전 / 득점	Presenze / gol in U21	Partidos sub-21 / goles
+合同约定出场时间	Agreed playing time	Temps de jeu convenu	Vereinbarte Einsatzzeit	合意した出場時間	합의된 출전 시간	Tempo di gioco concordato	Tiempo de juego acordado
+明星球员	Star player	Joueur vedette	Starspieler	スター選手	스타 선수	Stella della squadra	Jugador estrella
+重要球员	Important player	Joueur important	Wichtiger Spieler	重要な選手	주요 선수	Giocatore importante	Jugador importante
+常规首发	Regular starter	Titulaire régulier	Stammspieler	レギュラー	주전 선수	Titolare abituale	Titular habitual
+轮换球员	Squad player	Joueur de rotation	Rotationsspieler	ローテーション要員	로테이션 선수	Giocatore di rotazione	Jugador de rotación
+冲击型替补	Impact substitute	Remplaçant décisif	Joker	切り札	특급 조커	Riserva decisiva	Revulsivo
+边缘球员	Fringe player	Joueur de complément	Ergänzungsspieler	控え選手	후보 선수	Riserva	Jugador secundario
+崭露头角的新秀	Breakthrough prospect	Jeune espoir émergent	Aufstrebendes Talent	台頭する若手	떠오르는 유망주	Talento emergente	Promesa emergente
+未来新星	Future prospect	Espoir pour l’avenir	Nachwuchstalent	将来有望な若手	미래의 유망주	Promessa per il futuro	Promesa de futuro
+首选门将	First-choice goalkeeper	Gardien titulaire	Stammtorwart	正GK	주전 골키퍼	Portiere titolare	Portero titular
+挂牌状态	Listing status	Statut sur le marché	Listenstatus	リスト登録状況	명단 등록 상태	Stato sul mercato	Estado en el mercado
+挂牌出售	Transfer listed	Sur la liste des transferts	Auf der Transferliste	移籍リスト入り	이적 명단 등록	In lista trasferimenti	En la lista de transferibles
+挂牌出租	Listed for loan	Sur la liste des prêts	Auf der Leihliste	期限付き移籍リスト入り	임대 명단 등록	In lista prestiti	En la lista de cedibles
+未挂牌	Not listed	Hors liste	Nicht gelistet	未登録	미등록	Fuori lista	No listado
+有球阵型偏好	Preferred formation in possession	Formation préférée avec ballon	Bevorzugte Formation mit Ball	ボール保持時の好みの陣形	볼 소유 시 선호 포메이션	Modulo preferito in possesso	Formación preferida con balón
+无球阵型偏好	Preferred formation out of possession	Formation préférée sans ballon	Bevorzugte Formation gegen den Ball	非保持時の好みの陣形	볼 미소유 시 선호 포메이션	Modulo preferito non in possesso	Formación preferida sin balón
+宽阵	Wide	Large	Breit	ワイド	넓게	Largo	Abierta
+窄阵	Narrow	Étroite	Eng	ナロー	좁게	Stretto	Estrecha

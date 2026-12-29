@@ -26,9 +26,14 @@ public sealed partial class LiveSession : IPersonSource, IDisposable
     readonly Dictionary<(Person, Field), int> originals = [];
     readonly List<string> history = [];
     readonly Dictionary<Person, Dictionary<Field, Detail>> details = [];
-    sealed record EditRecord(Person Who, Field Field, int Before, int After, Detail? Expected);
+    sealed record EditRecord(Person Who, Field Field, int Before, int After, Detail? Expected)
+    {
+        public Change[] Linked { get; init; } = [];
+    }
+    AbilityEstimator? estimator;
 
     public IReadOnlyList<Person> People => roster.People;
+    public int? GameProcessId => memory.ProcessId;
     public Person? Manager => roster.Manager;
     public string Club => Manager?.TeamName ?? "未识别执教球队";
     public DateOnly? GameDate => world.Date;
@@ -109,6 +114,7 @@ public sealed partial class LiveSession : IPersonSource, IDisposable
             }
             // All prior Person objects, field addresses and undo records belong to the old snapshot.
             roster = candidate;
+            estimator = null;
             destinations = null;
             languages = null;
             details.Clear();
@@ -145,6 +151,8 @@ public sealed partial class LiveSession : IPersonSource, IDisposable
         if (p.Role != Role.Player && (p.JobCode == 0 || p.Department is StaffDirectory.Board or StaffDirectory.Other))
             return "未确认当前岗位，仅供浏览";
         if (f.Index >= 100) return details[p][f].Locked;
+        if (f is Career.StyleField && Raw(e.Ratings, p, f) > f.Max * f.Scale)
+            return "数值超出已知范围，仅供查看";
         if (Raw(e.Ratings, p, f) == 0) return "游戏未设置此属性";
         return null;
     }
@@ -198,12 +206,16 @@ public sealed partial class LiveSession : IPersonSource, IDisposable
         return new(t.Who, t.Field, reverse ? after : before, reverse ? before : after);
     }
 
-    public void Apply(Person p, Field f, int value)
+    public Proposal Plan(Person p, Field f, int value, AbilityMode mode = AbilityMode.PreserveGap)
     {
         if (ReadOnlyReason(p, f) is { } reason) throw new InvalidOperationException(reason);
-        if (value < f.Min || value > f.Max)
-            throw new ArgumentOutOfRangeException(nameof(value), f.Range);
-        if (Value(p, f) == value) return;
+        return (estimator ??= new(this)).Plan(p, f, value, mode);
+    }
+
+    public Proposal Apply(Person p, Field f, int value, AbilityMode mode = AbilityMode.PreserveGap)
+    {
+        var plan = Plan(p, f, value, mode);
+        if (plan.Edits.Length == 0) return plan;
         Detail? extra = f.Index >= 100 ? details[p][f] : null;
         int before = extra?.Raw ?? Raw(entries[p].Ratings, p, f);
         int after = value * f.Scale;
@@ -212,16 +224,17 @@ public sealed partial class LiveSession : IPersonSource, IDisposable
             var date = DateOnly.FromDayNumber(value);
             after = (date.Year << 16) | (before & 0xFE00) | date.DayOfYear;
         }
-        var item = new EditRecord(p, f, before, after, extra);
+        var item = new EditRecord(p, f, before, after, extra) { Linked = plan.Edits[1..] };
         Commit(item, "修改");
         undo.Push(item);
         redo.Clear();
+        return plan;
     }
 
     public void Undo()
     {
         if (!undo.TryPeek(out var t)) return;
-        Commit(t with { Before = t.After, After = t.Before }, "撤销");
+        Commit(t with { Before = t.After, After = t.Before, Linked = Reverse(t.Linked) }, "撤销");
         redo.Push(undo.Pop());
     }
 
@@ -244,8 +257,9 @@ public sealed partial class LiveSession : IPersonSource, IDisposable
     {
         var (p, f, before, after, extra) = t;
         if (f is NameEdit name) { CommitNames(p, name, before, action); return; }
+        if (f is RecoveryEdit recovery) { CommitRecovery(p, recovery, before == 2, action); return; }
         if (ReadOnlyReason(p, f) is { } reason) throw new InvalidOperationException(reason);
-        if (f.Index == -1 && after > Potential(p) || f.Index == -2 && after < Current(p))
+        if (t.Linked.Length == 0 && (f.Index == -1 && after > Potential(p) || f.Index == -2 && after < Current(p)))
             throw new InvalidOperationException("CA 不能高于 PA。提高能力时请先提高 PA，降低上限时请先降低 CA。");
         if (f.Kind == Storage.Date)
         {
@@ -264,6 +278,11 @@ public sealed partial class LiveSession : IPersonSource, IDisposable
         var expected = target.Ratings;
         if (!expected.AsSpan().SequenceEqual(prior))
             throw new InvalidOperationException("游戏中的能力或属性已变化，请刷新人物后重新核对。");
+        if (t.Linked.Length != 0)
+        {
+            CommitLinked(t, target, action);
+            return;
+        }
         ulong address;
         int size;
         if (extra is { } d)

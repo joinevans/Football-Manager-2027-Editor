@@ -65,15 +65,67 @@ internal static class LiveView
         Call("Attach", session, null);
         View("read");
         var primary = session.People.Single(p => p.Id == 10001);
+        var mode = (ComboBox)w.FindName("Mode");
+        Check(mode.Visibility == Visibility.Visible && ((Button)w.FindName("Recalculate")).Visibility == Visibility.Visible,
+            "online players offer linked edits and recalculation");
+        Check(((Button)w.FindName("RecoverPlayer")).Visibility == Visibility.Visible, "player recovery button");
+        new System.Windows.Interop.WindowInteropHelper(w).EnsureHandle();
+        w.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () =>
+        {
+            var dialog = w.OwnedWindows.OfType<LiveDialog>().Single();
+            try
+            {
+                var panel = (StackPanel)dialog.FindName("NameInputs");
+                var rows = (StackPanel)((ScrollViewer)panel.Children[0]).Content;
+                Check(rows.Children.Count == 5 && ((Button)dialog.FindName("Confirm")).IsEnabled,
+                    "recovery dialog displays five choices");
+            }
+            finally { dialog.Close(); }
+        });
+        Call("RecoverClick", w, new RoutedEventArgs());
+        Check(session.UndoPreview == null, "cancel recovery does not write");
         var scan = (TextBlock)w.FindName("ScanSummary");
         Check(scan.Text.Contains("已扫描 3") && scan.Text.Contains("已识别 3") && scan.Text.Contains("已跳过 0") &&
             ((TextBlock)w.FindName("Count")).Text.Contains("当前显示 2") && scan.ToolTip.ToString()!.Contains("出生日期 / UID 1"),
             "scanned roster and home filter counts are separate");
+        var follow = (CheckBox)w.FindName("AutoFollow");
+        Check(!follow.IsChecked.GetValueOrDefault() && Button("LocateProfile").ToolTip is string,
+            "online follow opt-in and help");
+        bool Jump(uint uid, ProfileStatusKind expected = ProfileStatusKind.Found)
+        {
+            fixture.ViewProfile(uid);
+            var view = session.ViewedProfile();
+            if (view.Status != expected || (expected == ProfileStatusKind.Found ? view.Person?.Id != uid : view.Person != null))
+                throw new InvalidOperationException($"Unexpected profile for UID {uid}: {view.Status} / {view.Person?.Id}");
+            return view.Person is { } target && (bool)Call("SelectProfile", session, target)!;
+        }
+        Check(Jump(20002) && ((TextBlock)w.FindName("TitleName")).Text == "刘理疗" &&
+            fields.Keys.Any(k => k.Name == "理疗"), "jump to staff profile");
+        Check(!Jump(99999, ProfileStatusKind.Unmatched) && ((TextBlock)w.FindName("TitleName")).Text == "刘理疗",
+            "unknown UID preserves selection");
+        Check(!Jump(0, ProfileStatusKind.NoProfile) && ((TextBlock)w.FindName("TitleName")).Text == "刘理疗",
+            "non-person page preserves selection");
+        Check(Jump(20001) && ((TextBlock)w.FindName("TitleName")).Text == session.Manager!.Name, "jump to manager");
+        Check(Jump(10002) && ((CheckBox)w.FindName("Mine")).IsChecked == false &&
+            ((TextBlock)w.FindName("TitleName")).Text == "Bukayo Saka", "out-of-club jump escapes team filter");
+        find.Text = "2001-01-29";
+        Check(list.Items.Count == 3, "birthday search includes both players and the player-coach sharing the date");
+        find.Text = "2001-1-29";
+        Check(list.Items.Count == 3, "birthday search accepts FM date formatting");
+        find.Text = "2001-01-30";
+        Check(list.Items.Count == 0, "birthday search excludes other dates");
+        find.Clear();
+        ((CheckBox)w.FindName("Mine")).IsChecked = true;
+        Call("FilterClick", w, new RoutedEventArgs());
+        Check(Jump(10001) && session.History.Count == 0 && session.UndoPreview == null && session.RedoPreview == null,
+            "navigation is read-only");
         var snapshot = Career.Fields(primary).Select(x => session.Value(primary, x)).ToArray();
         foreach (int lang in Enumerable.Range(1, 7).Append(0))
         {
             w.SetLanguage(lang);
             View("language-" + I18n.Codes[lang], 1040, 740);
+            Check(follow.Content?.ToString() == I18n.T("自动跟随") && Button("LocateProfile").ToolTip is string,
+                "profile follow language " + I18n.Codes[lang]);
             Check(scan.Text.Contains(I18n.T("已扫描")) && scan.Text.Contains(I18n.T("已跳过")),
                 "localized scan summary " + I18n.Codes[lang]);
             var nav = (Panel)w.FindName("Navigation");
@@ -144,10 +196,55 @@ internal static class LiveView
         Page("综合属性");
         find.Text = "10001";
         Check(list.Items.Count == 1, "search");
+        fixture.ShowConditionExample();
+        Page("竞技状态");
+        View("condition", 1260, 910);
+        var extra = (Panel)w.FindName("ExtraInfo");
+        var scores = (Panel)extra.Children[0];
+        var sharpness = (Button)scores.Children[0];
+        Check(scores.Children.Count == 4 && System.Windows.Automation.AutomationProperties.GetName(sharpness) == "比赛锐度",
+            "condition cards");
+        Check(extra.Children.OfType<TextBlock>().Any(t => t.Text == "脚踝扭伤") &&
+            session.PlayerCondition(who).Injuries is [{ RemainingDays: 6 }], "active injury shown by name with correct duration");
+        int previous = session.PlayerCondition(who).Sharpness!.Value;
+        w.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () =>
+        {
+            var dialog = w.OwnedWindows.OfType<LiveDialog>().Single();
+            try
+            {
+                var input = (TextBox)dialog.FindName("NewValue");
+                var confirm = (Button)dialog.FindName("Confirm");
+                Check(!confirm.IsEnabled, "unchanged condition disabled");
+                foreach (string invalid in new[] { "0.001", "100.01", "-1", "12%" })
+                {
+                    input.Text = invalid;
+                    Check(!confirm.IsEnabled, "invalid condition " + invalid);
+                }
+                input.Text = "81,23";
+                Check(confirm.IsEnabled, "decimal comma accepted for percentage");
+                confirm.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            }
+            finally { if (dialog.IsVisible) dialog.Close(); }
+        });
+        sharpness.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+        Check(session.PlayerCondition(who).Sharpness == 8123 && session.UndoPreview?.Field.Name == "竞技状态",
+            "percentage committed in hundredths");
+        w.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () =>
+        {
+            var dialog = w.OwnedWindows.OfType<LiveDialog>().Single();
+            dialog.DialogResult = true;
+        });
+        Call("LiveHistory", session, false);
+        Check(session.PlayerCondition(who).Sharpness == previous && extra.Children.Count > 0, "condition undo returns to condition page");
+        Page("档案");
+        View("player-facts");
+        Check(((Panel)w.FindName("Bio")).Children.Count >= 15 && extra.Children.Count == 0, "extended player facts replace condition");
         Call("Switch", Role.Staff, null);
         Check(list.Items.Count == 3 && RowAge() == 45, "staff including coach and age");
         ((ComboBox)w.FindName("Department")).SelectedValue = StaffDirectory.Medical;
         Check(list.Items.Count == 1 && fields.Keys.Any(f => f.Name == "理疗"), "medical filter");
+        Check(mode.Visibility == Visibility.Visible && mode.SelectedIndex == (int)AbilityMode.PreserveGap,
+            "staff ability linking visible with preserve-gap default");
         foreach (int index in Enumerable.Range(1, 7).Append(0))
         {
             w.SetLanguage(index);
@@ -156,10 +253,41 @@ internal static class LiveView
                 fields.Keys.Any(field => field.Name == "理疗"), "staff filter preserved " + I18n.Codes[index]);
         }
         Call("Switch", Role.Manager, null);
+        Page("执教倾向");
+        View("staff-styles", 1330, 845);
+        Check(fields.Count == 26 && fields.Single(x => x.Key.Name == "进攻倾向").Value.Text == "10" &&
+            extra.Children[0] is Expander { Content: WrapPanel { Children.Count: 7 } },
+            "24 style ratings, seven read-only reference values");
+        foreach (int lang in Enumerable.Range(1, 7).Append(0))
+        {
+            w.SetLanguage(lang);
+            Check(fields.Count == 26 && fields.Keys.All(x => I18n.Catalog.ContainsKey(x.Name)),
+                "staff styles translated " + I18n.Codes[lang]);
+        }
+        Page("职员能力");
         var f = fields.Keys.Single(x => x.Name == "战术");
         Check(fields[f].IsTabStop && fields[f].Text == "14", "tactical editing available");
-        session.Apply(session.Manager!, f, 20);
-        Call("Draw");
+        new System.Windows.Interop.WindowInteropHelper(w).EnsureHandle();
+        w.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () =>
+        {
+            var dialog = w.OwnedWindows.OfType<LiveDialog>().Single();
+            try
+            {
+                ((TextBox)dialog.FindName("NewValue")).Text = "20";
+                var warning = ((TextBlock)dialog.FindName("Warning")).Text;
+                Check(warning.Contains("CA 129 →") && warning.Contains("PA 越界") && session.Current(session.Manager!) == 129,
+                    "linked edit previews CA and PA cap before confirmation");
+                ((Button)dialog.FindName("Confirm")).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            }
+            finally { if (dialog.IsVisible) dialog.Close(); }
+        });
+        Call("EditLive", session, session.Manager!, f);
+        int newCA = session.Current(session.Manager!);
+        Check(newCA > 129 && fields.Single(x => x.Key.Index == -1).Value.Text == newCA.ToString() &&
+            ((TextBlock)w.FindName("Estimate")).Text.Contains("PA 越界") && mode.Visibility == Visibility.Visible &&
+            (int)list.SelectedItem!.GetType().GetProperty("CA")!.GetValue(list.SelectedItem)! == newCA,
+            "staff dialog updates CA card, row and overflow note");
+        View("linked-manager");
         int historySize = session.History.Count;
         w.SetLanguage(3);
         Check(fields[f].Text == "20" && Button("Undo").IsEnabled && session.History.Count == historySize, "switch keeps live history");
@@ -250,6 +378,7 @@ internal static class LiveView
         Poll();
         Check(Button("LastLog").Visibility == Visibility.Visible, "report available after disconnect");
         Check(session.Invalidated && w.AllowDrop && !Button("Save").IsEnabled && list.Items.Count == 0, "disconnect");
+        Check(((StackPanel)w.FindName("ProfileTools")).Visibility == Visibility.Collapsed, "no offline profile tracking");
         new System.Windows.Interop.WindowInteropHelper(w).EnsureHandle();
         var edit = new LiveDialog(w, "金额", "", "", "确认");
         edit.PrepareMoney(GameCurrency.Euro, wage, 56250, true);

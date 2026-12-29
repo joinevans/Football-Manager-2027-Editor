@@ -47,15 +47,15 @@ internal sealed record NameEdit(NameState Old, NameState Next) : Field("档案",
 internal sealed partial class GameReader
 {
     readonly Dictionary<(int Part, string Text), ulong> knownNames = [];
-    void AddNames(Identity id)
+    PersonNames AddNames(Identity id)
     {
-        Add(0, id.First);
-        Add(1, id.Last);
-        Add(2, id.Common);
-        void Add(int part, ulong pointer)
+        string Add(int part, ulong pointer)
         {
-            if (Name(pointer, true) is { Length: > 0 } text) knownNames.TryAdd((part, text), pointer);
+            string text = Name(pointer, true);
+            if (text.Length > 0) knownNames.TryAdd((part, text), pointer);
+            return text;
         }
+        return new(Add(0, id.First), Add(1, id.Last), Add(2, id.Common), Name(id.Full));
     }
 
     public NameState NamesOf(Identity id)

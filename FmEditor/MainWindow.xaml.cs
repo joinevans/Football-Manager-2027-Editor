@@ -107,7 +107,7 @@ public partial class MainWindow : Window
         if (working) { e.Cancel = true; return; }
         CommitFocused();
         e.Cancel = !CanLeave();
-        if (!e.Cancel) { watcher.Stop(); syncing?.Cancel(); Live?.Dispose(); }
+        if (!e.Cancel) { watcher.Stop(); ConfigureProfileFollow(null); syncing?.Cancel(); Live?.Dispose(); }
     }
     async void OpenClick(object sender, RoutedEventArgs e)
     {
@@ -176,7 +176,9 @@ public partial class MainWindow : Window
         b.Click += (_, _) => click();
         return b;
     }
-    void Switch(Role r, uint? id = null)
+    void Switch(Role r, uint? id = null) => SwitchView(r, id, null);
+
+    void SwitchView(Role r, uint? id, Person? require)
     {
         switching = true;
         role = r;
@@ -196,7 +198,7 @@ public partial class MainWindow : Window
         Search.Clear();
         section = "";
         switching = false;
-        Filter(id);
+        Filter(id, require);
         Refresh();
     }
 
@@ -233,9 +235,11 @@ public partial class MainWindow : Window
     IEnumerable<Person> Query(IPersonSource data, PlayerFilter criteria)
     {
         string query = Search.Text.Trim();
+        bool byBirthday = DateOnly.TryParseExact(query, "yyyy-M-d", System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.None, out var birthday);
         bool Match(Person p) => query.Length == 0 || p.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-            p.FullName.Contains(query, StringComparison.OrdinalIgnoreCase) || p.Id.ToString() == query ||
-            PositionText(p.Position).Contains(query, StringComparison.OrdinalIgnoreCase) || TeamName(p).Contains(query, StringComparison.OrdinalIgnoreCase);
+            p.FullName.Contains(query, StringComparison.OrdinalIgnoreCase) || p.Id.ToString() == query || byBirthday && p.Birthday == birthday ||
+            PositionText(data.Position(p)).Contains(query, StringComparison.OrdinalIgnoreCase) || TeamName(p).Contains(query, StringComparison.OrdinalIgnoreCase);
         var team = SelectedTeam;
         var job = SelectedJob;
         bool mine = Mine.IsChecked == true;
@@ -323,6 +327,7 @@ public partial class MainWindow : Window
     {
         if (role == Role.Staff && p.Department is Coaching or Medical or Recruitment) yield return "岗位重点";
         foreach (var group in Career.Fields(p).Skip(2).Where(f => f.Group != "档案").Select(f => PageFor(f.Group)).Distinct()) yield return group;
+        if (p.Role == Role.Player && Live != null) yield return "竞技状态";
         foreach (var extra in new[] { "合同", "语言" })
             if (!Career.Fields(p).Any(f => f.Group == extra)) yield return extra;
         yield return "档案";
@@ -331,6 +336,13 @@ public partial class MainWindow : Window
     void Draw()
     {
         if (person == null) return;
+        bool editable = Live == null || Live.CanEdit;
+        Mode.Visibility = ModeLabel.Visibility = ShowIf(editable);
+        LiveBar.Visibility = ShowIf(!editable);
+        Recalculate.Visibility = ShowIf(editable && person.Role == Role.Player);
+        RecoverPlayer.Visibility = ShowIf(person.Role == Role.Player && Live is { CanEdit: true } live &&
+            live.ReadOnlyReason(person, Career.Fields(person)[0]) == null);
+        if (Live != null) Estimate.Visibility = Visibility.Collapsed;
         if (!Sections(person).Contains(section)) section = Preferred(person);
         Bio.Columns = ActualWidth < 1110 ? 2 : 3;
         Values.Columns = section == "合同" && ActualWidth < 1110 ? 1 : Bio.Columns;
@@ -341,8 +353,10 @@ public partial class MainWindow : Window
         foreach (var f in fields.Take(2)) Abilities.Children.Add(Input(person, f));
         Bio.Visibility = ShowIf(section == "档案");
         GroupBoard.Children.Clear();
+        ExtraInfo.Children.Clear();
         GroupBoard.Visibility = ShowIf(IsGrouped);
         if (IsGrouped) DrawGroups(person, fields);
+        else if (section == "竞技状态" && Live != null) DrawCondition(Live, person);
         else if (section == "档案") Profile(person);
         else
         {
@@ -362,6 +376,8 @@ public partial class MainWindow : Window
         ShowEmployment(person);
         FieldHint.Text = section switch
         {
+            "竞技状态" => "锐度和体力按百分比输入，最多两位小数。疲劳可为负值，数值越小越轻。调整士气不会消除不满。",
+            "执教倾向" => "倾向按 1–20 分显示，数值高低代表不同偏好。修改不联动 CA / PA，也不会直接改变俱乐部预算。",
             "档案" when Live != null => "点击带铅笔的项目修改。点击所属球队选择转会目标（实验），请先备份并暂停游戏。",
             "档案" => "点击带铅笔的项目修改。灰色项目仅供查看。",
             "岗位" when Live != null => "岗位偏好按 1–20 分单项调整，不改变当前任职。最高分可并列。",
@@ -515,7 +531,51 @@ public partial class MainWindow : Window
         if (old == v) { Refresh(); return; }
         var plan = career.Plan(p, f, v, (AbilityMode)Mode.SelectedIndex);
         Apply(plan.Edits);
-        Estimate.Text = Chinese ? plan.Note : plan.Note.Replace("估算联动", T("估算联动")).Replace("超出当前", ">").Replace(" 点", "").Replace("越界", "±").Replace("，限为", " →").Replace("，", ", ");
+        ShowEstimate(plan);
+    }
+
+    void RecalculateClick(object sender, RoutedEventArgs e)
+    {
+        if (person is not { Role: Role.Player } target || career is not { } source) return;
+        var session = Live;
+        var revision = session?.Revision;
+        var mode = (AbilityMode)Mode.SelectedIndex;
+        try
+        {
+            var plan = session != null ? session.Reestimate(target, mode) : ((Career)source).Reestimate(target, mode);
+            if (plan.Note.Length == 0)
+            {
+                MessageBox.Show(this, T("同位置有效样本不足，无法估算。"), T("重新估算 CA"));
+                return;
+            }
+            if (plan.Edits.Length == 0) { ShowEstimate(plan); return; }
+            var dialog = new LiveDialog(this, T("重新估算 CA"), $"{target.Name}    UID {target.Id}\n{EstimateText(plan)}",
+                T("按当前属性和同位置球员估算，结果仅供参考。") + (session == null ? "" : "\n" + T("此操作将直接写入游戏。请确认仍是暂停的同一份生涯。")),
+                session == null ? T("确认修改") : T("应用到游戏"));
+            if (dialog.ShowDialog() != true || career != source || person != target || revision != session?.Revision) return;
+            if (session == null) Apply(plan.Edits);
+            else
+            {
+                session.ApplyEstimate(target, mode, plan);
+                if (Roster.Items.IsLiveSorting == false) Filter(restore: target);
+                else Draw();
+            }
+            if (person == target) ShowEstimate(plan);
+        }
+        catch (Exception ex) { if (session != null) LiveError(session, ex); else Error(ex); }
+    }
+
+    internal static string EstimateText(Proposal plan)
+    {
+        var note = Chinese ? plan.Note : plan.Note.Replace("估算联动", T("估算联动")).Replace("超出当前", ">").Replace(" 点", "").Replace("越界", "±").Replace("，限为", " →").Replace("，", ", ");
+        if (note.Length > 0 && plan.Edits.Length == 1 && plan.Edits[0].Field.Index >= 0 && !plan.Overflow)
+            note += "   ·   " + T("本次调整未改变取整后的 CA。");
+        return note;
+    }
+
+    void ShowEstimate(Proposal plan)
+    {
+        Estimate.Text = EstimateText(plan);
         Estimate.Foreground = ColorOf(plan.Overflow ? "#AD4900" : "#007768");
         Estimate.Visibility = ShowIf(plan.Note.Length > 0);
     }
@@ -547,7 +607,8 @@ public partial class MainWindow : Window
         {
             int v = career.Value(person, f);
             bool changed = v != career.Original(person, f);
-            meters[f].Value = v;
+            bool unavailable = Live != null && (v < f.Min || v > f.Max);
+            meters[f].Value = unavailable ? 0 : v;
             meters[f].Foreground = ColorOf(changed ? "#E5A126" : f.Index == -2 ? "#806ADB" : f.Index == -1 || v >= 15 ? "#0CAA8D" : v >= 10 ? "#6B99C6" : "#A6B8C8");
             if (f.Kind == Storage.Money)
             {
@@ -555,7 +616,7 @@ public partial class MainWindow : Window
                 box.ToolTip = Money.Detail(v) + (changed ? "    " + T("原值") + " " + Money.Detail(career.Original(person, f)) : "") +
                     "\n" + (Live?.ReadOnlyReason(person, f) is string lockReason ? Diagnostic(lockReason) : T("点击或按 Enter 修改完整金额"));
             }
-            else box.Text = Live != null && v == 0 && f.Min > 0 ? "—" : f.Format(v);
+            else box.Text = unavailable ? "—" : f.Format(v);
             box.Background = ColorOf(changed ? "#FFF2CB" : "#FFFFFF");
             box.BorderBrush = ColorOf(changed ? "#DF9C23" : "#DCE4EB");
             box.Foreground = ColorOf(f.Index == -2 ? "#514797" : v >= 15 ? "#007768" : "#233D51");
@@ -687,6 +748,12 @@ public partial class MainWindow : Window
     }
     async void Hotkey(object s, KeyEventArgs e)
     {
+        if (Live != null && e.Key == Key.F8 && Keyboard.Modifiers == ModifierKeys.None)
+        {
+            e.Handled = true;
+            if (!e.IsRepeat) LocateProfileNow();
+            return;
+        }
         if (working || Live?.NeedsRefresh == true || !Keyboard.Modifiers.HasFlag(ModifierKeys.Control)) return;
         if (Keyboard.FocusedElement == Search && e.Key is Key.Z or Key.Y) return;
         e.Handled = true;

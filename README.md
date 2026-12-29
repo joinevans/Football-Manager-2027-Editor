@@ -4,7 +4,11 @@
 
 ## 简体中文
 
-**v1.2.3** · [FmEditor.exe · Windows x64](https://github.com/joinevans/Football-Manager-2027-Editor/releases/download/v1.2.3/FmEditor.exe)　[实机验证指南](docs/LIVE-TEST.md) · [设计与验收方案](docs/LIVE-EDITOR.md)
+**v1.3.0** · Windows x64 · .NET 11 Desktop Runtime · [查看字段说明](docs/FIELDS.md)
+
+在 Steam Windows 27314995 中打开人物页，按 F8 定位，或开启「自动跟随」。程序读取当前人物 UID，不使用截图和 OCR。Game Pass 可用名单搜索。 在线可单独调整比赛锐度、体力、疲劳和士气，查看伤病和扩展档案。职员新增 24 项执教倾向，在线、离线均支持。
+
+[Releases](https://github.com/joinevans/Football-Manager-2027-Editor/releases) · [更新记录](CHANGELOG.md#简体中文) · [实机验证指南](docs/LIVE-TEST.md) · [设计与验收方案](docs/LIVE-EDITOR.md)
 
 点击顶栏地球图标即可切换简体中文、英语、法语、德语、日语、韩语、意大利语或西班牙语，默认简体中文。选择保存在本机 %LOCALAPPDATA%\FmEditor\language.txt。切换界面语言不改变游戏中的姓名、球队名称、人物掌握的语言或货币设置。部分底层诊断会附带中文原文。
 
@@ -12,9 +16,13 @@
 
 「综合属性」并排显示位置熟练度、技术、精神、身体共 51 项。职员可在「职员能力」对照执教、管理、评估、分析与医疗。大窗口显示四栏，窄窗口自动换行。见[界面与字段范围](docs/LIVE-TEST.md#人物页面)。
 
-在线模式按人物读取个性、身高、声誉、参考金额、岗位偏好、合同到期、周薪和已记录的语言。连接指定的 Steam 或 Game Pass FM 27.2.1 构建后，暂停游戏即可点击数值直接编辑。正常跨天自动同步。可从「档案」改姓名、出生日期和合同。**在线改名、转会和新增语言为实验功能，尚未通过游戏实测，可能导致游戏崩溃或存档异常，请先备份并只用单人副本。**在线操作由游戏负责保存，以下离线版的另存和自动联动规则仅适用于打开的存档文件。
+在线模式按人物读取个性、身高、声誉、参考金额、岗位偏好、合同到期、周薪和已记录的语言。连接指定的 Steam 或 Game Pass FM 27.2.1 构建后，暂停游戏即可点击数值直接编辑。正常跨天自动同步。可从「档案」改姓名、出生日期和合同。**在线改名、转会和新增语言为实验功能，尚未通过游戏实测，可能导致游戏崩溃或存档异常，请先备份并只用单人副本。**在线操作由游戏负责保存，离线操作另存为新文件。两种模式均支持能力联动。
 
-### 在线编辑新功能
+### 在线编辑
+
+- **竞技状态**　在球员页点带铅笔的数值单独修改。查阅伤病名称、受伤日期和预计恢复日。批量操作请使用「恢复状态」。
+- **职员和我的教练**　「执教倾向」按进攻、防守、临场与训练、经营与管理分组。修改不联动 CA 和 PA。展开页面底部可查看待核实的只读评分。
+- **能力估算**　球员可重新估算 CA，在线编辑球员和职员的基础属性时可预览 CA / PA 联动，整组撤销。 估算依据当前名单，结果可能与游戏不同。
 
 - **直接改名（实验）**　在「档案 → 全名」输入名字、姓氏、常用名或全名。列表优先显示常用名，档案全名单独保存。每项最多 80 个 UTF-8 字节，一次提交可整体撤销。新姓名会占用姓名表空间，撤销后仍保留新增记录。请先备份并暂停游戏，用副本另存、重载核对。
 - **青训与预备队**　「仅看本队」包括同一俱乐部的梯队。实际梯队与签约队属于同一俱乐部且合同有效时，可在「档案 → 所属球队」选择目标俱乐部的一线队。缺少合同或无法核对归属时会显示原因。
@@ -35,7 +43,7 @@
 
 ## 使用方法
 
-1. 在 [Releases](https://github.com/joinevans/Football-Manager-2027-Editor/releases) 的 Assets 下载 Windows x64 可执行文件，或按安装指南从源码构建。多语言功能需要 v1.2.2 或更新版本。也可以将 .fm 文件拖到窗口，或将文件路径作为启动参数传入。
+1. 在 [Releases](https://github.com/joinevans/Football-Manager-2027-Editor/releases) 核对版本，下载对应附件中的 `FmEditor.exe`。如附件尚未更新，可按[安装指南](docs/INSTALL.md#从源码生成-exe)从源码构建 v1.3.0。启动后可将 .fm 文件拖到窗口，或将文件路径作为启动参数传入。
 2. 选择“球员”“职员”或“我的教练”。能识别执教球队时，球员和职员默认开启“仅看本队”。可按姓名、ID、球队或岗位搜索，ID 取自本份存档。
 3. 输入整数后按 Enter 或切换焦点确认。黄色为已修改字段。按 Esc 取消当前输入。CA、PA 取值为 1 至 200，基础属性为 1 至 20，薪资和语言等按各页提示填写。CA 大于 PA 时会阻止另存。
 4. “查看变更”列出人物、字段与前后值。“另存新档”需选择未占用的新文件名。另存完成后窗口切换到新档，撤销记录清空。
@@ -89,7 +97,7 @@
 ```powershell
 dotnet build Fm2027.slnx -c Release
 dotnet run --project FmEditor -c Release
-dotnet publish FmEditor -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=None -o release
+dotnet publish FmEditor -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=None -p:DebugSymbols=false -p:IncludeSourceRevisionInInformationalVersion=false -o release
 ```
 
 FmSave 存放离线读写和共用人物模型，FmLive 负责本地游戏连接，FmEditor 为 WPF 界面。Verify 使用本地利兹联样本断言指定人物、字段和人数。测试存档不随项目分发。详细参数见[构建及验证说明](docs/INSTALL.md#回归验证)。
@@ -100,7 +108,11 @@ FmSave 存放离线读写和共用人物模型，FmLive 负责本地游戏连接
 
 ## English
 
-**v1.2.3** · [FmEditor.exe · Windows x64](https://github.com/joinevans/Football-Manager-2027-Editor/releases/download/v1.2.3/FmEditor.exe) · [Release history](CHANGELOG.md#english) · [Releases](https://github.com/joinevans/Football-Manager-2027-Editor/releases)
+**v1.3.0** · Windows x64 · .NET 11 Desktop Runtime · [Field guide in Chinese](docs/FIELDS.md)
+
+On Steam Windows build 27314995, open a profile and press F8 or enable auto-follow. The editor reads the current UID without screenshots or OCR. Use roster search on Game Pass. Adjust four live player fitness and morale values, view injury details and edit 24 staff preferences in live games and offline saves.
+
+[Release history](CHANGELOG.md#english) · [Releases](https://github.com/joinevans/Football-Manager-2027-Editor/releases)
 
 A community-built Windows editor for Football Manager 2027. Open a local save or connect to a running single-player career. Keep a backup before editing.
 
@@ -136,14 +148,18 @@ Load a single-player career and pause FM. Choose Live editor and double-click th
 ```powershell
 dotnet build Fm2027.slnx -c Release
 dotnet run --project FmEditor -c Release
-dotnet publish FmEditor -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=None -o release
+dotnet publish FmEditor -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=None -p:DebugSymbols=false -p:IncludeSourceRevisionInInformationalVersion=false -o release
 ```
 
 ---
 
 ## Français
 
-**v1.2.3** · [FmEditor.exe · Windows x64](https://github.com/joinevans/Football-Manager-2027-Editor/releases/download/v1.2.3/FmEditor.exe) · [Historique des versions](CHANGELOG.md#français) · [Releases](https://github.com/joinevans/Football-Manager-2027-Editor/releases)
+**v1.3.0** · Windows x64 · .NET 11 Desktop Runtime · [Guide des champs en chinois](docs/FIELDS.md)
+
+Sur Steam Windows 27314995, ouvrez une fiche et appuyez sur F8 ou activez le suivi automatique. La lecture de l’UID ne nécessite ni capture ni OCR. Sur Game Pass, utilisez la recherche. Ajustez quatre valeurs de forme et de moral en direct, consultez les blessures et modifiez 24 préférences du staff en ligne ou hors ligne.
+
+[Historique des versions](CHANGELOG.md#français) · [Releases](https://github.com/joinevans/Football-Manager-2027-Editor/releases)
 
 Éditeur communautaire de Football Manager 2027 pour Windows. Travaillez sur une sauvegarde locale ou connectez-vous à une carrière solo en cours. Conservez une copie de secours.
 
@@ -179,14 +195,18 @@ Chargez votre partie solo et mettez le jeu en pause. Dans Éditeur en direct, do
 ```powershell
 dotnet build Fm2027.slnx -c Release
 dotnet run --project FmEditor -c Release
-dotnet publish FmEditor -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=None -o release
+dotnet publish FmEditor -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=None -p:DebugSymbols=false -p:IncludeSourceRevisionInInformationalVersion=false -o release
 ```
 
 ---
 
 ## Deutsch
 
-**v1.2.3** · [FmEditor.exe · Windows x64](https://github.com/joinevans/Football-Manager-2027-Editor/releases/download/v1.2.3/FmEditor.exe) · [Versionsverlauf](CHANGELOG.md#deutsch) · [Releases](https://github.com/joinevans/Football-Manager-2027-Editor/releases)
+**v1.3.0** · Windows x64 · .NET 11 Desktop Runtime · [Feldübersicht auf Chinesisch](docs/FIELDS.md)
+
+Öffne auf Steam Windows 27314995 ein Profil und drücke F8 oder aktiviere die automatische Verfolgung. Die UID wird ohne Bildschirmfoto oder OCR gelesen. Nutze bei Game Pass die Listensuche. Vier Werte für Fitness und Moral live anpassen, Verletzungen anzeigen und 24 Mitarbeiterpräferenzen im Spiel oder im Spielstand bearbeiten.
+
+[Versionsverlauf](CHANGELOG.md#deutsch) · [Releases](https://github.com/joinevans/Football-Manager-2027-Editor/releases)
 
 Ein von der Community entwickelter Windows-Editor für Football Manager 2027. Bearbeite lokale Spielstände oder verbinde dich mit einer laufenden Einzelspielerkarriere. Lege vorher eine Sicherung an.
 
@@ -222,14 +242,18 @@ Lade die Einzelspielerkarriere und pausiere das Spiel. Öffne den Live-Editor un
 ```powershell
 dotnet build Fm2027.slnx -c Release
 dotnet run --project FmEditor -c Release
-dotnet publish FmEditor -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=None -o release
+dotnet publish FmEditor -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=None -p:DebugSymbols=false -p:IncludeSourceRevisionInInformationalVersion=false -o release
 ```
 
 ---
 
 ## 日本語
 
-**v1.2.3** · [FmEditor.exe · Windows x64](https://github.com/joinevans/Football-Manager-2027-Editor/releases/download/v1.2.3/FmEditor.exe) · [更新履歴](CHANGELOG.md#日本語) · [Releases](https://github.com/joinevans/Football-Manager-2027-Editor/releases)
+**v1.3.0** · Windows x64 · .NET 11 Desktop Runtime · [項目の解説（中国語）](docs/FIELDS.md)
+
+Steam Windows 27314995 では人物画面で F8 を押すか、自動追従を有効にします。画面撮影や OCR を使わずに UID を読み取ります。Game Pass では名簿から検索してください。 選手の状態と士気に関する 4 項目をゲーム中に調整し、負傷の詳細を確認できます。スタッフの指導傾向 24 項目はオンラインとオフラインの両方で編集できます。
+
+[更新履歴](CHANGELOG.md#日本語) · [Releases](https://github.com/joinevans/Football-Manager-2027-Editor/releases)
 
 Football Manager 2027 向けのコミュニティ製 Windows エディターです。ローカルのセーブデータと、起動中のシングルプレイの両方に対応します。編集前に必ずバックアップを作成してください。
 
@@ -265,14 +289,18 @@ FM 27.2.1+2536568 · Steam Windows 27314995 · Game Pass Windows 0.9.2701.0
 ```powershell
 dotnet build Fm2027.slnx -c Release
 dotnet run --project FmEditor -c Release
-dotnet publish FmEditor -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=None -o release
+dotnet publish FmEditor -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=None -p:DebugSymbols=false -p:IncludeSourceRevisionInInformationalVersion=false -o release
 ```
 
 ---
 
 ## 한국어
 
-**v1.2.3** · [FmEditor.exe · Windows x64](https://github.com/joinevans/Football-Manager-2027-Editor/releases/download/v1.2.3/FmEditor.exe) · [업데이트 기록](CHANGELOG.md#한국어) · [Releases](https://github.com/joinevans/Football-Manager-2027-Editor/releases)
+**v1.3.0** · Windows x64 · .NET 11 Desktop Runtime · [항목 안내서 중국어판](docs/FIELDS.md)
+
+Steam Windows 27314995에서는 인물 화면에서 F8을 누르거나 자동 추적을 켜세요. 화면 캡처나 OCR 없이 UID를 읽습니다. Game Pass에서는 명단 검색을 이용하세요. 온라인에서 선수 상태와 사기 4개 항목을 조절하고 부상 내역을 확인할 수 있습니다. 스태프 성향 24개는 오프라인에서도 편집할 수 있습니다.
+
+[업데이트 기록](CHANGELOG.md#한국어) · [Releases](https://github.com/joinevans/Football-Manager-2027-Editor/releases)
 
 Football Manager 2027 커뮤니티에서 만든 Windows 편집기입니다. 로컬 세이브를 열거나 실행 중인 싱글 커리어에 연결할 수 있습니다. 편집 전에 반드시 원본을 백업하세요.
 
@@ -308,14 +336,18 @@ FM 27.2.1+2536568 · Steam Windows 27314995 · Game Pass Windows 0.9.2701.0
 ```powershell
 dotnet build Fm2027.slnx -c Release
 dotnet run --project FmEditor -c Release
-dotnet publish FmEditor -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=None -o release
+dotnet publish FmEditor -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=None -p:DebugSymbols=false -p:IncludeSourceRevisionInInformationalVersion=false -o release
 ```
 
 ---
 
 ## Italiano
 
-**v1.2.3** · [FmEditor.exe · Windows x64](https://github.com/joinevans/Football-Manager-2027-Editor/releases/download/v1.2.3/FmEditor.exe) · [Cronologia delle versioni](CHANGELOG.md#italiano) · [Releases](https://github.com/joinevans/Football-Manager-2027-Editor/releases)
+**v1.3.0** · Windows x64 · .NET 11 Desktop Runtime · [Guida ai campi in cinese](docs/FIELDS.md)
+
+Su Steam Windows 27314995 apri un profilo e premi F8 o attiva il monitoraggio automatico. L’editor legge l’UID senza schermate o OCR. Su Game Pass usa la ricerca nell’elenco. Regola quattro valori di forma e morale in gioco, consulta gli infortuni e modifica 24 preferenze dello staff anche nei salvataggi offline.
+
+[Cronologia delle versioni](CHANGELOG.md#italiano) · [Releases](https://github.com/joinevans/Football-Manager-2027-Editor/releases)
 
 Editor per Windows realizzato dalla comunità di Football Manager 2027. Apri un salvataggio locale o collegati a una carriera in corso per giocatore singolo. Crea prima una copia di sicurezza.
 
@@ -351,14 +383,18 @@ Carica la partita singola e metti in pausa. In Editor live fai doppio clic sul p
 ```powershell
 dotnet build Fm2027.slnx -c Release
 dotnet run --project FmEditor -c Release
-dotnet publish FmEditor -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=None -o release
+dotnet publish FmEditor -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=None -p:DebugSymbols=false -p:IncludeSourceRevisionInInformationalVersion=false -o release
 ```
 
 ---
 
 ## Español
 
-**v1.2.3** · [FmEditor.exe · Windows x64](https://github.com/joinevans/Football-Manager-2027-Editor/releases/download/v1.2.3/FmEditor.exe) · [Historial de versiones](CHANGELOG.md#español) · [Releases](https://github.com/joinevans/Football-Manager-2027-Editor/releases)
+**v1.3.0** · Windows x64 · .NET 11 Desktop Runtime · [Guía de campos en chino](docs/FIELDS.md)
+
+En Steam Windows 27314995 abre una ficha y pulsa F8 o activa el seguimiento automático. Se lee el UID sin capturas ni OCR. En Game Pass usa la búsqueda en la lista. Ajusta cuatro valores de forma y moral en vivo, consulta las lesiones y edita 24 preferencias del personal en vivo o en partidas guardadas.
+
+[Historial de versiones](CHANGELOG.md#español) · [Releases](https://github.com/joinevans/Football-Manager-2027-Editor/releases)
 
 Editor de Football Manager 2027 para Windows desarrollado por la comunidad. Abre un archivo local o conecta con una partida individual en curso. Haz una copia de seguridad antes de editar.
 
@@ -394,5 +430,5 @@ Carga la partida individual y pausa el juego. En Editor en vivo, haz doble clic 
 ```powershell
 dotnet build Fm2027.slnx -c Release
 dotnet run --project FmEditor -c Release
-dotnet publish FmEditor -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=None -o release
+dotnet publish FmEditor -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=None -p:DebugSymbols=false -p:IncludeSourceRevisionInInformationalVersion=false -o release
 ```

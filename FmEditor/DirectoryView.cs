@@ -215,9 +215,12 @@ public partial class MainWindow
         if (section != "岗位重点") return;
         var details = new List<string>();
         if (p.Pending) details.Add(T("待确认合同"));
-        if (career!.ContractDate(p, false) is { } joined) details.Add($"{T("到任")}  {joined:yyyy-MM-dd}");
+        var joined = Live == null ? career!.ContractDate(p, false) : null;
+        if (joined is { } start) details.Add($"{T("到任")}  {start:yyyy-MM-dd}");
+        else if (Live is { } session && Career.Fields(p).FirstOrDefault(f => f.Index == 123) is { } signed)
+            details.Add($"{T("签约日期")}  {signed.Format(session.Value(p, signed))}");
         if (career!.ContractDate(p, true) is { } expiry) details.Add($"{T("合同到期")}  {expiry:yyyy-MM-dd}");
-        if (!p.Pending && career!.ContractDate(p, false) is { } from && career?.GameDate is { } today && today >= from)
+        if (!p.Pending && joined is { } from && career?.GameDate is { } today && today >= from)
         {
             int months = (today.Year - from.Year) * 12 + today.Month - from.Month - (today.Day < from.Day ? 1 : 0);
             details.Add(!Chinese ? $"{months} {T("个月")}" : months < 1 ? "任职不足 1 个月" : months < 12 ? $"已任职 {months} 个月" :
@@ -226,42 +229,55 @@ public partial class MainWindow
         EmploymentText.Text = string.Join("     ·     ", details);
         Employment.Visibility = ShowIf(details.Count > 0);
     }
+    UIElement FactCard(Person p, IPersonSource source, string label, string? value, Action? action, string? hint)
+    {
+        if (label is "团队" or "岗位" or "合同识别" or "擅长位置" && value != null) value = PositionText(value);
+        label = T(label);
+        if (hint != null) hint = Diagnostic(hint);
+        string text = string.IsNullOrWhiteSpace(value) ? "—" : value;
+        var part = new StackPanel();
+        var header = new DockPanel();
+        if (action != null)
+        {
+            var icon = new TextBlock { Style = (Style)FindResource("Icon"), Text = "\uE70F", FontSize = 13,
+                Foreground = ColorOf("#00806B") };
+            DockPanel.SetDock(icon, Dock.Right);
+            header.Children.Add(icon);
+        }
+        header.Children.Add(new TextBlock { Text = label, Style = (Style)FindResource("Caption"), TextWrapping = TextWrapping.Wrap });
+        part.Children.Add(header);
+        part.Children.Add(new TextBlock { Text = text, FontSize = 15, FontWeight = FontWeights.SemiBold,
+            Margin = new Thickness(0, 5, 0, 0), TextWrapping = TextWrapping.Wrap });
+        if (action == null)
+        {
+            return new Border { Child = part, Padding = new Thickness(13, 12, 13, 12), Margin = new Thickness(4),
+                CornerRadius = new CornerRadius(8), Background = ColorOf("#F4F7FA"), ToolTip = hint };
+        }
+        var button = new Button { Content = part, Padding = new Thickness(12, 11, 12, 11), Margin = new Thickness(4),
+            HorizontalContentAlignment = HorizontalAlignment.Stretch, Background = ColorOf("#F2FBF8"),
+            BorderBrush = ColorOf("#C5E9DF"), ToolTip = hint ?? T("修改") + " " + label };
+        System.Windows.Automation.AutomationProperties.SetName(button, label);
+        button.Click += (_, _) => { if (p == person && source == career) action(); };
+        return button;
+    }
+
+    // FM27 formation IDs. Only the two primary choices have been identified in the UI.
+    static string Formation(byte id) => id switch
+    {
+        3 => "4-4-2", 4 => "4-3-3 DM " + T("宽阵"), 7 => "4-4-2 ◇ " + T("窄阵"),
+        22 => "4-4-2 2DM", 27 => "4-3-2-1 DM AM " + T("窄阵"), 28 => "4-2-4 DM " + T("宽阵"),
+        29 => "4-2-3-1 DM AM " + T("宽阵"), 30 => "5-3-2 DM WB", 32 => "4-1-4-1 DM",
+        33 => "4-4-1-1 2DM", 35 => "5-2-3 DM " + T("宽阵"), 62 => "4-2-2-2 DM AM " + T("窄阵"),
+        63 => "5-2-2-1 DM AM", 64 => "5-2-1-2 DM AM",
+        0 => "—", _ => $"{T("未确认")}  #{id}"
+    };
+
     void Profile(Person p)
     {
         var fields = Career.Fields(p);
         var source = career!;
-        void Fact(string label, string? value, Action? action = null, string? hint = null)
-        {
-            if (label is "团队" or "岗位" or "合同识别" or "擅长位置" && value != null) value = PositionText(value);
-            label = T(label);
-            if (hint != null) hint = Diagnostic(hint);
-            string text = string.IsNullOrWhiteSpace(value) ? "—" : value;
-            var part = new StackPanel();
-            var header = new DockPanel();
-            if (action != null)
-            {
-                var icon = new TextBlock { Style = (Style)FindResource("Icon"), Text = "\uE70F", FontSize = 13,
-                    Foreground = ColorOf("#00806B") };
-                DockPanel.SetDock(icon, Dock.Right);
-                header.Children.Add(icon);
-            }
-            header.Children.Add(new TextBlock { Text = label, Style = (Style)FindResource("Caption") });
-            part.Children.Add(header);
-            part.Children.Add(new TextBlock { Text = text, FontSize = 15, FontWeight = FontWeights.SemiBold,
-                Margin = new Thickness(0, 5, 0, 0), TextWrapping = TextWrapping.Wrap });
-            if (action == null)
-            {
-                Bio.Children.Add(new Border { Child = part, Padding = new Thickness(13, 12, 13, 12), Margin = new Thickness(4),
-                    CornerRadius = new CornerRadius(8), Background = ColorOf("#F4F7FA"), ToolTip = hint });
-                return;
-            }
-            var button = new Button { Content = part, Padding = new Thickness(12, 11, 12, 11), Margin = new Thickness(4),
-                HorizontalContentAlignment = HorizontalAlignment.Stretch, Background = ColorOf("#F2FBF8"),
-                BorderBrush = ColorOf("#C5E9DF"), ToolTip = hint ?? T("修改") + " " + label };
-            System.Windows.Automation.AutomationProperties.SetName(button, label);
-            button.Click += (_, _) => { if (p == person && source == career) action(); };
-            Bio.Children.Add(button);
-        }
+        void Fact(string label, string? value, Action? action = null, string? hint = null) =>
+            Bio.Children.Add(FactCard(p, source, label, value, action, hint));
         void Editable(string label, int index, string? fallback = null)
         {
             var f = fields.FirstOrDefault(x => x.Index == index);
@@ -272,6 +288,7 @@ public partial class MainWindow
                 reason == null ? () => EditProfile(p, f) : null, reason ?? (f.Kind == Storage.Money ? Money.Detail(value) : null));
         }
 
+        var facts = Live?.GetProfileFacts(p);
         string full = string.IsNullOrWhiteSpace(p.FullName) ? p.Name : p.FullName;
         if (Live is { } session)
         {
@@ -285,23 +302,89 @@ public partial class MainWindow
         bool allowTransfer = Live != null && reason == null;
         Fact("所属球队", TeamName(p), allowTransfer ? () => ChangeList(p, true) : null,
             reason ?? (allowTransfer ? "选择目标球队并确认转会（实验）" : "仅支持在线常规合同"));
+        if (facts != null)
+        {
+            Fact("国籍", facts.Nationality);
+            Fact("出生地", facts.Birthplace);
+            if (p.Role == Role.Player) Fact("球衣号码", facts.Squad?.ShirtNumber?.ToString());
+            else Fact("执教证书", facts.Licence switch
+            {
+                0 or 8 => T("无执教证书"),
+                1 => T("洲际职业级"),
+                2 => T("洲际 A 级"),
+                3 => T("洲际 B 级"),
+                4 => T("洲际 C 级"),
+                5 => T("国家 A 级"),
+                6 => T("国家 B 级"),
+                7 => T("国家 C 级"),
+                _ => null
+            });
+        }
         if (p.Role != Role.Player)
         {
             Fact("团队", p.Department);
             Fact("岗位", p.Position);
-            if (Live != null) Editable("签约日期", 123);
+            if (facts?.Formations is { } styles)
+            {
+                Fact("有球阵型偏好", Formation(styles.InPossession));
+                Fact("无球阵型偏好", Formation(styles.OutOfPossession));
+            }
+            if (Live != null)
+            {
+                Fact("岗位代码", p.JobCode == 0 ? null : p.JobCode.ToString());
+                Editable("签约日期", 123);
+            }
             else Editable("到任日期", 120, source.ContractDate(p, false)?.ToString("yyyy-MM-dd"));
-            Editable("合同到期", 121, source.ContractDate(p, true)?.ToString("yyyy-MM-dd"));
-            Fact("合同识别", p.Pending ? "待确认" : p.JobCode == 0 ? "未识别" : "已识别岗位");
         }
         else
         {
             Fact("擅长位置", source.Position(p));
+            if (facts?.Squad is { } squad)
+            {
+                Fact("实际梯队", T(squad.PlayingFirstTeam ? "一线队" : "其他梯队"));
+                Fact("签约梯队", squad.ContractFirstTeam is { } first ? T(first ? "一线队" : "其他梯队") : null);
+                Fact("队长职务", squad.Role switch
+                {
+                    SquadRole.Captain => T("队长"),
+                    SquadRole.ViceCaptain => T("副队长"),
+                    SquadRole.Member => T("未担任"),
+                    _ => null
+                });
+                if (squad.Contract is { } contract)
+                {
+                    Fact("合同约定出场时间", contract.PlayingTime switch
+                    {
+                        1 => T("明星球员"), 2 => T("重要球员"), 3 => T("常规首发"), 4 => T("轮换球员"),
+                        5 => T("冲击型替补"), 7 => T("边缘球员"), 10 => T("崭露头角的新秀"),
+                        11 => T("未来新星"), 15 => T("首选门将"),
+                        byte code => $"{T("未确认")}  #{code}", _ => null
+                    });
+                    Fact("挂牌状态", (contract.TransferListed, contract.LoanListed) switch
+                    {
+                        (true, true) => T("挂牌出售") + " / " + T("挂牌出租"),
+                        (true, false) => T("挂牌出售"),
+                        (false, true) => T("挂牌出租"),
+                        _ => T("未挂牌")
+                    });
+                }
+            }
             Editable("合同开始", 120, source.ContractDate(p, false)?.ToString("yyyy-MM-dd"));
-            Editable("合同到期", 121, source.ContractDate(p, true)?.ToString("yyyy-MM-dd"));
-            Fact("成长空间", (source.Potential(p) - source.Current(p)).ToString());
+            if (Live != null && fields.Any(f => f.Index == 123)) Editable("签约日期", 123);
         }
+        var expiry = source.ContractDate(p, true);
+        Editable("合同到期", 121, expiry?.ToString("yyyy-MM-dd"));
+        if (p.Role != Role.Player || Live != null)
+            Fact("合同识别", p.Pending ? "待确认" : expiry != null ? "已识别" : "未识别");
+        if (p.Role == Role.Player) Fact("成长空间", (source.Potential(p) - source.Current(p)).ToString());
         if (fields.Any(f => f.Index == 122)) Editable("周薪", 122);
+        if (facts?.Senior is { } senior) Fact("国家队出场 / 进球", $"{senior.Caps} / {senior.Goals}");
+        if (facts?.Under21 is { } youth) Fact("U21 国家队出场 / 进球", $"{youth.Caps} / {youth.Goals}");
+        if (facts != null)
+        {
+            Fact("名字", facts.Names.First);
+            Fact("姓氏", facts.Names.Last);
+            Fact("常用名", facts.Names.Common);
+        }
     }
 
     void EditProfile(Person target, Field f)

@@ -74,6 +74,23 @@
         <Border Background="#EFF3F7" Padding="4" CornerRadius="10">
          <UniformGrid x:Name="Navigation" Rows="1" Columns="3"/>
         </Border>
+        <StackPanel x:Name="ProfileTools" Visibility="Collapsed" Margin="0,10,0,0">
+         <DockPanel>
+          <CheckBox x:Name="AutoFollow" DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center"
+                    Content="{DynamicResource UI.自动跟随}" Click="ToggleFollow"
+                    ToolTip="{DynamicResource UI.开启后仅在游戏处于前台时跟随，切回编辑器即可暂停。}"/>
+          <Button x:Name="LocateProfile" Padding="8,6" Background="#F1FAF8" BorderBrush="#BDE5DC" Foreground="#007762"
+                  Click="LocateClick" Tag="&#xE81D;" FontSize="12" AutomationProperties.Name="{DynamicResource UI.定位人物}"
+                  ToolTip="{DynamicResource UI.直接从游戏内存读取当前资料页的人物_UID，无需在游戏中显示编号。}">
+           <StackPanel Orientation="Horizontal">
+            <TextBlock Text="{DynamicResource UI.定位人物}"/>
+            <TextBlock x:Name="ProfileKey" Text="F8" Margin="8,0,0,0" Foreground="#507078" FontWeight="Normal"/>
+           </StackPanel>
+          </Button>
+         </DockPanel>
+         <TextBlock x:Name="ProfileStatus" Margin="2,5,0,0" FontSize="11" Foreground="{StaticResource Muted}"
+                    TextWrapping="Wrap" ToolTip="{Binding ToolTip, ElementName=LocateProfile}"/>
+        </StackPanel>
         <Border CornerRadius="8" Padding="11,8" Margin="0,13,0,10" BorderThickness="1">
          <Border.Style>
           <Style TargetType="Border">
@@ -145,6 +162,7 @@
         <Button x:Name="Redo" Content="{DynamicResource UI.重做}" Tag="&#xE7A6;" Margin="7,0" Click="RedoClick" ToolTip="Ctrl + Y"/>
         <Button x:Name="LiveRefresh" Visibility="Collapsed" Content="{DynamicResource UI.刷新人物}" Tag="&#xE72C;" Click="RefreshLiveClick" ToolTip="{DynamicResource UI.立即读取当前人物。游戏日期变化时将自动刷新名单。}"/>
         <Button x:Name="Reset" Content="{DynamicResource UI.还原当前人物}" Tag="&#xE72C;" Click="ResetClick"/>
+        <Button x:Name="RecoverPlayer" Content="{DynamicResource UI.恢复状态}" Tag="&#xE95E;" Margin="7,0,0,0" Visibility="Collapsed" Click="RecoverClick"/>
        </StackPanel>
       </DockPanel>
       <UniformGrid x:Name="StaffSummary" DockPanel.Dock="Top" Columns="3" Rows="1" Visibility="Collapsed" Margin="-4,0,-4,10"/>
@@ -179,6 +197,7 @@
            <TextBlock x:Name="ModeLabel" Text="{DynamicResource UI.能力联动}" FontSize="13" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,10,0"/>
            <ComboBox x:Name="Mode" Width="256" Height="34" HorizontalAlignment="Left" AutomationProperties.Name="{DynamicResource UI.能力联动}"
             ToolTip="{DynamicResource UI.根据原档中同位置或同岗位数据估算，修改位置或直接输入_CA_/_PA_不触发联动。}"/>
+           <Button x:Name="Recalculate" Content="{DynamicResource UI.重新估算_CA}" Click="RecalculateClick" Margin="8,0,0,0" Height="34" HorizontalAlignment="Left" Visibility="Collapsed"/>
           </DockPanel>
           <TextBlock x:Name="Estimate" FontSize="12" Foreground="{StaticResource Teal}" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,8,0,0"/>
          </StackPanel>
@@ -193,6 +212,7 @@
            <StackPanel>
             <Grid x:Name="GroupBoard" SizeChanged="ReflowGroups" Margin="2,4,2,8" Visibility="Collapsed"/>
             <UniformGrid x:Name="Values" Columns="3" VerticalAlignment="Top"/>
+            <StackPanel x:Name="ExtraInfo"/>
             <Border x:Name="Employment" Margin="4,12,4,6" Padding="0,14,0,0" BorderBrush="#E6ECF2" BorderThickness="0,1,0,0" Visibility="Collapsed">
              <DockPanel>
               <TextBlock Style="{StaticResource Icon}" Text="&#xE8D4;" Margin="5,0,10,0" Foreground="{StaticResource Muted}"/>

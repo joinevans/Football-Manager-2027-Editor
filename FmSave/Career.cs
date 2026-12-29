@@ -33,7 +33,33 @@ public sealed partial class Career : IPersonSource
         ..Group("执教","进攻 防守 体能 控球 技术 战术 定位球 门将扑救 门将手控球 门将分球","34 35 36 37 38 39 51 27 41 42"),
         ..Group("管理","战术知识 人员管理 激励 决心","33 30 31 13"),new("管理","权威",4,1),new("管理","培养年轻球员",12,1),
         ..Group("评估","判断球员能力 判断球员潜力 判断职员能力 谈判","28 29 50 49"),
-        ..Group("分析与医疗","数据分析 理疗 运动科学","44 32 47")];
+        ..Group("分析与医疗","数据分析 理疗 运动科学","44 32 47"),
+        ..Style("进攻风格","进攻倾向 传球直接性 自由角色 使用组织核心 比赛节奏 进攻宽度","0 3 5 17 24 25"),
+        ..Style("防守风格","盯人偏好 造越位 逼抢强度 回收防守 防线深度 容忍粗野动作","7 8 10 16 19 40"),
+        ..Style("临场与训练","换人倾向 华丽风格 战术灵活性 训练强度 阵容轮换 战术多样性","18 20 21 22 23 43"),
+        ..Style("经营与管理","商业能力 干预程度 耐心 资源 引援倾向 心理战","1 6 9 11 14 15")];
+
+    // Indices are relative to the staff ratings block. See docs/FIELDS.md.
+    internal sealed record StyleField : Field
+    {
+        internal StyleField(string group, string name, int index)
+            : base(group, name, index, index is 40 or 43 ? 5 : 1) { }
+    }
+    static IEnumerable<Field> Style(string group, string names, string slots) =>
+        names.Split().Zip(slots.Split(), (name, slot) => new StyleField(group, name, int.Parse(slot)));
+
+    // Keep tentative labels outside Fields(), the allowlist for both write paths.
+    // The two separate GK ratings are already displayed in offline files.
+    static readonly Field[] ReferenceRatings = [
+        ..Group("未确认字段", "球员指导 门将手控球 门将分球 球队数据评估 数据呈现", "26 41 42 45 46"),
+        new("未确认字段", "未确认字段", 2, 1), new("未确认字段", "未确认字段", 48)];
+    public static IEnumerable<(Field Field, int Value)> StaffReferences(IPersonSource source, Person p)
+    {
+        if (p.Role == Role.Player) yield break;
+        foreach (var f in ReferenceRatings)
+            if (!Fields(p).Any(x => x.Index == f.Index))
+                yield return (f, source.Value(p, f));
+    }
 
     private readonly Archive archive;
     private readonly byte[] hash;

@@ -60,13 +60,15 @@ internal sealed partial class GameReader
                 for (int i = 0; i < RuntimeRoles.Length; i++)
                     fields.Add(new("岗位", RuntimeRoles[i], 130 + i, 1), new(roles + (uint)i, 1, b[i], roles, i == 8 ? "董事会偏好仅供浏览" : null));
         }
-        ReadContract(fields, entry, person, player, today);
+        ReadContract(fields, entry, person, player, today, out _);
         ReadLanguages(fields, person);
         return fields;
     }
 
-    void ReadContract(Dictionary<Field, Detail> fields, Entry entry, ulong person, bool player, DateOnly today)
+    void ReadContract(Dictionary<Field, Detail> fields, Entry entry, ulong person, bool player, DateOnly today,
+        out ContractFacts? agreement)
     {
+        agreement = null;
         var id = entry.Identity;
         ulong contract = id.Contract;
         Span<byte> c = stackalloc byte[0x58];
@@ -90,6 +92,10 @@ internal sealed partial class GameReader
             if (from > today) locked = "尚未生效的合同仅供浏览";
             fields.Add(new("合同", "合同开始", 120, 1, min, max, Storage.Date),
                 new(entry.Address + 0x250, 4, BitConverter.ToInt32(start), contract, locked));
+            // Loan listing is distinct from an active loan. Keep the conservative
+            // editing lock while showing both listing flags from this same read.
+            if (from <= today && signed <= today && expiry >= today && Ptr(c, 0x18) == employer && c[0x57] != byte.MaxValue)
+                agreement = new(c[0x54] is 0 or byte.MaxValue ? null : c[0x54], (c[0x57] & 1) != 0, (c[0x57] & 2) != 0);
         }
         fields.Add(new("合同", "签约日期", 123, 1, min, max, Storage.Date),
             new(contract + 0x44, 4, BitConverter.ToInt32(c[0x44..]), contract, locked));

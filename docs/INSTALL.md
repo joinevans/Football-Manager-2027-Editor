@@ -24,6 +24,8 @@ dotnet --list-sdks
 
 ## 已有可执行文件
 
+在 [GitHub Releases](https://github.com/joinevans/Football-Manager-2027-Editor/releases) 核对版本与附件。v1.3.0 使用 Windows x64 精简版 `FmEditor.exe`。从预览版升级时先在游戏中保存需要保留的在线修改，退出旧编辑器，避免两个实例同时占用 F8。
+
 将程序放在有读取权限的本地目录，双击 FmEditor.exe。首次使用先复制一份本地单人生涯存档。应用不需要游戏安装目录，也不会自动下载存档。打开方式见[操作手册](USAGE.md)。
 
 ## 从源码生成 EXE
@@ -34,7 +36,7 @@ dotnet --list-sdks
 dotnet --version
 dotnet restore .\Fm2027.slnx
 dotnet build .\Fm2027.slnx -c Release --no-restore
-dotnet publish .\FmEditor -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=None -o .\release
+dotnet publish .\FmEditor -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=None -p:DebugSymbols=false -p:IncludeSourceRevisionInInformationalVersion=false -o .\release
 .\release\FmEditor.exe
 ```
 
@@ -44,15 +46,20 @@ dotnet publish .\FmEditor -c Release -r win-x64 --self-contained false -p:Publis
 | --- | --- |
 | FmEditor | WPF 启动窗口、主题、筛选菜单和编辑操作 |
 | FmSave | 存档解析、人物索引、联动估算及另存校验 |
+| FmLive | Windows 游戏连接、名单与当前人物 UID 读取、在线修改和撤销 |
 | Verify | 针对开发样本的回归验证和界面渲染 |
 | docs | 用户文档与示例截图 |
 
 ## 回归验证
 
+在根目录完成 Release 构建后运行 `dotnet run --project Verify -c Release --no-build -- --live`，即可使用模拟数据检查在线功能和 WPF 界面。需要生成界面示例时，在命令末尾追加 `artifacts/ui`。测试不连接真实游戏。
+
+测试 F8 和自动跟随时，先关闭占用 F8 的编辑器实例，运行 `dotnet run --project Verify -c Release --no-build -- --profile`，让模拟游戏窗口保持前台直至自动关闭。测试窗口显示的编号与模拟游戏中的 UID 不同，定位结果应以 UID 为准。
+
 多联赛测试需使用匹配的阿森纳五联赛基线档，执行 `dotnet run -c Release --project Verify -- "C:\Samples\Arsenal.fm" --arsenal`。测试会打开编辑器视图，在临时副本上验证修改与回读，并检查原档哈希。
 
 
-Verify 依赖特定的利兹联样本和人物基线。普通玩家无需执行此步骤。仓库不提供个人存档，其他生涯触发样本断言不代表构建失败。持有匹配样本的维护者可运行以下命令，替换示例路径。
+离线基础测试依赖特定的利兹联样本和人物基线。普通玩家无需执行此步骤。仓库不提供个人存档，其他生涯触发样本断言不代表构建失败。持有匹配样本的维护者可运行以下命令，替换示例路径。
 
 ```powershell
 New-Item -ItemType Directory -Force .\artifacts

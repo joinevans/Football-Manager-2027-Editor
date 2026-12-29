@@ -12,10 +12,11 @@ public partial class MainWindow
         "位置" or "技术" or "精神" or "身体" => "综合属性",
         "其他" or "门将" => "门将与其他",
         "执教" or "管理" or "评估" or "分析与医疗" => "职员能力",
+        "进攻风格" or "防守风格" or "临场与训练" or "经营与管理" => "执教倾向",
         _ => group
     };
 
-    bool IsGrouped => section is "综合属性" or "门将与其他" or "职员能力";
+    bool IsGrouped => section is "综合属性" or "门将与其他" or "职员能力" or "执教倾向";
 
     static string ShortLabel(Field f) => f.Name switch
     {
@@ -32,6 +33,7 @@ public partial class MainWindow
         {
             "综合属性" => ["位置", "技术", "精神", "身体"],
             "门将与其他" => ["门将", "其他"],
+            "执教倾向" => ["进攻风格", "防守风格", "临场与训练", "经营与管理"],
             _ => ["执教", "管理", "评估", "分析与医疗"]
         };
         foreach (var group in groups)
@@ -63,6 +65,18 @@ public partial class MainWindow
             });
         }
         LayoutGroups(GroupBoard.ActualWidth, true);
+        if (section == "执教倾向")
+        {
+            var panel = new WrapPanel { Margin = new Thickness(6, 3, 6, 6) };
+            foreach (var (field, value) in Career.StaffReferences(career!, p))
+            {
+                string text = value is >= 1 and <= 20 ? $"{value}/20" : "—";
+                panel.Children.Add(new TextBlock { Text = $"{T(field.Name)}  #{field.Index}    {text}",
+                    Margin = new Thickness(8, 5, 14, 5), Foreground = ColorOf("#51677B") });
+            }
+            ExtraInfo.Children.Add(new Expander { Header = T("以下字段含义待核实，仅供查看。"),
+                Margin = new Thickness(12), Content = panel });
+        }
     }
 
     void ReflowGroups(object sender, SizeChangedEventArgs e) => LayoutGroups(e.NewSize.Width);

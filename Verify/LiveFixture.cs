@@ -4,9 +4,10 @@ using System.IO;
 using System.Text;
 
 // Only synthetic data. The fixture never opens a process or a save file.
-internal sealed class LiveFixture : IGameMemory
+internal sealed partial class LiveFixture : IGameMemory
 {
     public ulong Module => 0x140000000;
+    public int? ProcessId { get; set; }
     public GameBuild Build { get; }
     public bool IsAlive { get; private set; } = true;
     public void Dispose() => IsAlive = false;
@@ -105,6 +106,7 @@ internal sealed class LiveFixture : IGameMemory
     {
         ulong row = Allocate(0x600), person = row + personOffset, contract = Allocate(0x60);
         Ptr(row, Module + classRva);
+        Id(person + 8, id + 23);
         Id(person + 0x0C, id);
         Ptr(person + 0x40, Name(name));
         Word(person + 0x88, 29);
@@ -209,6 +211,8 @@ internal sealed class LiveFixture : IGameMemory
         ulong analyst = Record(20003, "José Silva", home, 58, 0x4020000, 0x100);
         ulong account = Record(20004, "账号占位", home, 16, steam ? 0x4E7CF7CUL : 0x4AA8A6CUL, 0x440);
         Bytes(account + 0x440 + 0x88, 4).Clear();
+        Ptr(analyst + 0x150, NameRecord("José"));
+        Ptr(analyst + 0x158, NameRecord("Silva"));
         Ptr(analyst + 0x160, NameRecord("JS"));
         Table(staffHeader, account, physio, coach, analyst);
         ListAt(home + 0x38, player, dual);
@@ -276,6 +280,7 @@ internal sealed class LiveFixture : IGameMemory
 
     public static void Run()
     {
+        ProfileCases();
         foreach (var build in new[] { GameBuild.Steam, GameBuild.GamePass })
         {
             Console.WriteLine($"Live simulation only — {build}");
@@ -317,7 +322,7 @@ internal sealed class LiveFixture : IGameMemory
             Reject(() => session.Apply(people[10003], shot, 19));
             Check(memory.writes.Count == 0, "live guards last natural position, unverified sweeper and dual-role players");
 
-            session.Apply(manager, tactic, 20);
+            session.Apply(manager, tactic, 20, AbilityMode.Manual);
             Check(session.Value(manager, tactic) == 20 && memory.Bytes(memory.coach + 0x37, 1)[0] == 100 &&
                 memory.writes.Single() == (memory.coach + 0x37, 1), "live manager tactical write and readback");
             session.Undo();
@@ -326,7 +331,7 @@ internal sealed class LiveFixture : IGameMemory
             session.Redo();
             Check(session.Value(manager, tactic) == 20, "live redo");
             session.Undo();
-            session.Apply(player, shot, 1);
+            session.Apply(player, shot, 1, AbilityMode.Manual);
             Check(session.Value(player, shot) == 1 && memory.writes[^1] == (memory.player + 0x161, 1), "live single player attribute");
             session.Undo();
             Check(memory.Bytes(memory.player + 0x161, 1)[0] == 31, "live player precision after undo");
@@ -417,7 +422,188 @@ internal sealed class LiveFixture : IGameMemory
             YouthCases(build);
             NameCases(build);
             CountCases(build);
+            LinkedStaffCases(build);
+            LinkedPlayerCases(build);
+            RecoveryCases(build);
+            ConditionCases(build);
         }
+    }
+
+    static void RecoveryCases(GameBuild build)
+    {
+        using var m = new LiveFixture(build);
+        ulong a = m.player, med = m.Allocate(0x30), row = m.Allocate(2 * 0x38);
+        m.Word(a + 0x258, 3500);
+        m.Word(a + 0x25A, 221);
+        m.Word(a + 0x25C, 8745);
+        m.Bytes(a + 0x26C, 1)[0] = 6;
+        m.Ptr(a + 0xF8, med);
+        ulong slots = m.Allocate(16);
+        m.Ptr(slots, row);
+        m.Ptr(med, slots);
+        m.Ptr(med + 8, slots + 8);
+        m.Ptr(med + 16, slots + 8);
+        m.Ptr(med + 24, 123456);
+        m.Ptr(row + 8, m.Allocate(64));
+        m.Ptr(m.At(row + 8) + 0x20, m.Name("Knee sprain"));
+        m.Word(row + 0x20, 191);
+        m.Word(row + 0x22, 2026);
+        m.Word(row + 0x28, 30);
+        m.Word(row + 0x2A, 18);
+        var original = m.Bytes(a, 0x288).ToArray();
+        var injury = m.Bytes(row, 0x38).ToArray();
+        using var s = LiveSession.Load(m, default);
+        var p = s.People.Single(x => x.Id == 10001);
+        s.Refresh(p);
+        var state = s.PlayerCondition(p);
+        Check(state is { Sharpness: 3500, Condition: 8745, Fatigue: 221, Morale: 6, Injuries: [var active] } &&
+            active == new InjuryInfo(new DateOnly(2026, 7, 10), 30, 20, new DateOnly(2026, 8, 9), "Knee sprain"),
+            "condition includes injury start, duration, remaining days and recovery date");
+        var plan = s.PreviewRecovery(p);
+        Check(plan.Options.Last().Current == 20 && m.writes.Count == 0, "injury preview uses days remaining");
+        var all = Enumerable.Range(0, 5);
+        m.Word(row + 0x20, 190);
+        Reject(() => s.Recover(plan, all));
+        Check(m.writes.Count == 0, "changed injury blocks recovery");
+        m.Word(row + 0x20, 191);
+        m.dropAddress = row + 0x28;
+        Reject(() => s.Recover(plan, all));
+        Check(m.Bytes(a, 0x288).SequenceEqual(original) && s.UndoPreview == null, "recovery rollback");
+        s.Recover(plan, all);
+        Check(s.PlayerCondition(p) is { Sharpness: 10000, Condition: 10000, Fatigue: -500, Morale: 20, Injuries: [] },
+            "condition refresh excludes resolved injuries");
+        Check(s.PreviewRecovery(p).Options.All(x => x.Available && x.Current == x.Target) &&
+            m.At(med + 24) == 123456 && s.Current(p) == 146 && s.Potential(p) == 148, "restore all without changing absences or ability");
+        s.Undo();
+        Check(m.Bytes(a, 0x288).SequenceEqual(original) && m.Bytes(row, 0x38).SequenceEqual(injury), "recovery exact undo");
+        s.Redo();
+        m.Ptr(med + 8, slots);
+        Reject(s.Undo);
+        m.Ptr(med + 8, slots + 8);
+        s.Undo();
+        s.Recover(plan, [3]);
+        Check(m.Bytes(a + 0x26C, 1)[0] == 20 && m.Bytes(row, 0x38).SequenceEqual(injury), "select morale only");
+        s.Undo();
+        ulong next = row + 0x38;
+        m.Ptr(slots + 8, next);
+        m.Ptr(med + 8, slots + 16);
+        m.Ptr(med + 16, slots + 16);
+        injury.AsSpan().CopyTo(m.Bytes(next, 0x38));
+        m.Word(next + 0x20, 0x5200 | 201);
+        Check(s.PlayerCondition(p).Injuries is [{ RemainingDays: 20 }, { RemainingDays: 30 }], "each ongoing injury reported separately");
+        m.Word(next + 0x20, 171);
+        Check(s.PlayerCondition(p).Injuries is [{ RemainingDays: 20 }], "injury resolved today omitted from active list");
+        m.Word(a + 0x258, 65535);
+        m.Ptr(a + 0xF8, 1);
+        var invalid = s.PreviewRecovery(p);
+        Check(!invalid.Options[0].Available && !invalid.Options.Last().Available, "invalid fields disabled");
+        Reject(() => s.AdjustCondition(invalid, 0, 2500));
+        Check(s.PlayerCondition(p) is { Sharpness: null, Condition: 8745, Fatigue: 221, Morale: 6, Injuries: null },
+            "unknown condition values are distinct from zero and an empty injury list");
+    }
+
+    static void LinkedPlayerCases(GameBuild build)
+    {
+        using var m = new LiveFixture(build);
+        var rows = new List<ulong> { m.player };
+        for (uint i = 0; i < 30; i++)
+        {
+            ulong row = m.Record(40000 + i, "Peer" + i, m.home, 0, 0x4010000, 0x288);
+            m.Bytes(row + 0x15F, 54).Fill((byte)(30 + i * 2));
+            m.Word(row + 0x264, (ushort)(60 + i * 3));
+            m.Word(row + 0x266, 190);
+            rows.Add(row);
+        }
+        ulong data = m.CreateListData(GameList.Bytes(rows.ToArray()));
+        m.Ptr(m.playersHeader, data);
+        m.Ptr(m.playersHeader + 8, data + (ulong)rows.Count * 8);
+        m.Word(m.player + 0x264, 20);
+        m.Word(m.player + 0x266, 40);
+        using var s = LiveSession.Load(m, default);
+        var p = s.People.Single(x => x.Id == 10001);
+        s.Refresh(p);
+        var plan = s.Reestimate(p, AbilityMode.PreserveGap);
+        Check(plan.Edits.Length == 2 && plan.Edits[0].After > 40 && m.writes.Count == 0, "player absolute preview");
+        s.ApplyEstimate(p, AbilityMode.PreserveGap, plan);
+        s.Refresh(p);
+        Check(s.Potential(p) - s.Current(p) == 20 && s.Current(p) > 40, "player recalculation raises prior PA");
+        s.Undo();
+        Check(s.Current(p) == 20 && s.Potential(p) == 40, "undo player recalculation");
+        var shot = FieldNamed(p, "射门");
+        s.Apply(p, shot, 20);
+        s.Refresh(p);
+        Check(s.Current(p) > 20 && s.Potential(p) - s.Current(p) == 20, "linked player change");
+        s.Undo();
+        Check(s.Current(p) == 20 && s.Potential(p) == 40 && m.Bytes(m.player + 0x161, 1)[0] == 31, "undo player precision");
+    }
+
+    static void LinkedStaffCases(GameBuild build)
+    {
+        using var m = new LiveFixture(build);
+        using var s = LiveSession.Load(m, default);
+        var manager = s.Manager!;
+        s.Refresh(manager);
+        var tactic = FieldNamed(manager, "战术");
+        var pa = FieldNamed(manager, "潜在能力 PA");
+        var preview = s.Plan(manager, tactic, 20);
+        Check(preview.Overflow && preview.Edits.Length == 2 && preview.Edits[1].After > 129 && m.writes.Count == 0,
+            "staff preview raises CA and warns before capped PA without writing");
+        s.Apply(manager, tactic, 20);
+        s.Refresh(manager);
+        Check(s.Current(manager) == preview.Edits[1].After && s.Potential(manager) == 200 &&
+            s.LinkedPreview(false).Contains("CA") && s.Original(manager, preview.Edits[1].Field) == 129,
+            "manager linked CA persists on refresh at PA cap");
+        s.Undo();
+        Check(s.Current(manager) == 129 && m.Bytes(m.coach + 0x37, 1)[0] == 69 && s.UndoPreview == null,
+            "one undo restores ability and unrounded attribute");
+
+        s.Apply(manager, pa, 150);
+        m.dropAddress = m.coach + 0xDA;
+        Reject(() => s.Apply(manager, tactic, 20));
+        Check(m.Bytes(m.coach + 0x37, 1)[0] == 69 && s.CanEdit && s.Current(manager) == 129 &&
+            s.Potential(manager) == 150 && s.UndoPreview?.Field == pa, "failed CA write rolls back staff attribute and preserves undo");
+        s.Apply(manager, tactic, 20);
+        int delta = s.Current(manager) - 129;
+        Check(delta > 0 && s.Potential(manager) == 150 + delta && s.LinkedPreview(false).Contains("PA") &&
+            m.writes.Last() == (m.coach + 0xDA, 4), "linked ability pair preserves growth gap in one write");
+        s.Undo();
+        Check(s.Current(manager) == 129 && s.Potential(manager) == 150 && s.Value(manager, tactic) == 14,
+            "linked staff undo restores all three values");
+        s.Redo();
+        Check(s.Current(manager) == 129 + delta && s.Potential(manager) == 150 + delta && s.Value(manager, tactic) == 20,
+            "linked staff redo restores all three values");
+        s.Undo();
+        s.Apply(manager, tactic, 20, AbilityMode.RaiseLimit);
+        Check(s.Current(manager) > 129 && s.Potential(manager) == 150, "raise-limit keeps sufficient PA");
+        s.Undo();
+        s.Apply(manager, pa, 129);
+        s.Apply(manager, tactic, 20, AbilityMode.RaiseLimit);
+        Check(s.Current(manager) > 129 && s.Potential(manager) == s.Current(manager), "raise-limit increases PA when required");
+        s.Undo();
+        s.Apply(manager, FieldNamed(manager, "适应性"), 18);
+        Check(s.Current(manager) == 129 && s.Potential(manager) == 129, "personality stays independent of CA");
+        s.Undo();
+        foreach (var (id, name) in new[] { (20002u, "理疗"), (20003u, "数据分析") })
+        {
+            var staff = s.People.Single(x => x.Id == id);
+            s.Refresh(staff);
+            var field = FieldNamed(staff, name);
+            s.Apply(staff, field, 3);
+            Check(s.Current(staff) == 129, "sub-point edit rounds once " + id);
+            s.Apply(staff, field, 4);
+            Check(s.Current(staff) == 130, "staff fractional increases accumulate " + id);
+            s.Apply(staff, field, 20);
+            int ca = s.Current(staff);
+            s.Refresh(staff);
+            Check(ca > 130 && s.Current(staff) == ca && s.Potential(staff) == 200, "specialist linked CA readback " + id);
+            s.Apply(staff, field, 2);
+            Check(s.Current(staff) == 129 && s.Potential(staff) == 200, "staff value reversal " + id);
+        }
+        m.Word(m.coach + 0xDA, 130);
+        m.Word(m.coach + 0xDC, 150);
+        int priorWrites = m.writes.Count;
+        Reject(() => s.Apply(manager, tactic, 20));
+        Check(m.writes.Count == priorWrites, "external ability change rejects entire group");
     }
 
     ulong NameTable(int part, ulong model)
@@ -752,12 +938,12 @@ internal sealed class LiveFixture : IGameMemory
         {
             // Both 31 and 32 display as 6. Detect a conflict even when the rounded values match.
             m.Bytes(m.player + 0x161, 1)[0] = 32;
-            Reject(() => s.Apply(p, field, 17));
+            Reject(() => s.Apply(p, field, 17, AbilityMode.Manual));
             Check(m.writes.Count == 0, "live game-side change blocks write");
         });
         Scenario((m, s, p, field) =>
         {
-            s.Apply(p, field, 18);
+            s.Apply(p, field, 18, AbilityMode.Manual);
             m.Bytes(m.player + 0x161, 1)[0] = 65;
             Reject(() => s.Undo());
             Check(m.writes.Count == 1 && m.Bytes(m.player + 0x161, 1)[0] == 65, "live guarded undo");
@@ -765,34 +951,34 @@ internal sealed class LiveFixture : IGameMemory
         Scenario((m, s, p, field) =>
         {
             m.Id(m.player + 0x288 + 0x0C, 11111);
-            Reject(() => s.Apply(p, field, 19));
+            Reject(() => s.Apply(p, field, 19, AbilityMode.Manual));
             Check(m.writes.Count == 0, "live UID replacement blocks write");
         });
         Scenario((m, s, p, field) =>
         {
             m.Ptr(m.playersHeader, 0);
             Reject(() => s.CheckSession());
-            Reject(() => s.Apply(p, field, 19));
+            Reject(() => s.Apply(p, field, 19, AbilityMode.Manual));
             Check(m.writes.Count == 0, "live roster change blocks stale write");
         });
         Scenario((m, s, p, field) =>
         {
             m.Word(m.gameDate, 202);
             Reject(() => s.CheckSession());
-            Reject(() => s.Apply(p, field, 19));
+            Reject(() => s.Apply(p, field, 19, AbilityMode.Manual));
             Check(m.writes.Count == 0 && s.NeedsRefresh && !s.Invalidated && !s.CanEdit, "live day change suspends edits");
             Check(!Reload(s), "live wait for date stability");
             m.Advance(203);
             Check(!Reload(s) && Reload(s), "live multiple days resume when stable");
             var person = s.People.Single(x => x.Id == p.Id);
             Check(s.GameDate == new DateOnly(2026, 7, 22) && s.CanEdit && s.Current(person) == 148, "live new date and updated values");
-            Reject(() => s.Apply(p, field, 17));
-            s.Apply(person, field, 17);
+            Reject(() => s.Apply(p, field, 17, AbilityMode.Manual));
+            s.Apply(person, field, 17, AbilityMode.Manual);
             Check(m.writes.Count == 1 && s.Value(person, field) == 17, "live stale person rejected and current person editable");
         });
         Scenario((m, s, p, field) =>
         {
-            s.Apply(p, field, 18);
+            s.Apply(p, field, 18, AbilityMode.Manual);
             m.Advance(202);
             Reject(s.Undo);
             Check(!Reload(s) && Reload(s) && s.UndoPreview == null && s.RedoPreview == null &&
@@ -826,7 +1012,7 @@ internal sealed class LiveFixture : IGameMemory
         Scenario((m, s, p, field) =>
         {
             m.dropNextWrite = true;
-            Reject(() => s.Apply(p, field, 19));
+            Reject(() => s.Apply(p, field, 19, AbilityMode.Manual));
             Check(m.writes.Count == 1 && !s.CanEdit && m.Bytes(m.player + 0x161, 1)[0] == 31,
                 "live readback mismatch stops writes");
             m.Advance(202);
@@ -837,7 +1023,7 @@ internal sealed class LiveFixture : IGameMemory
         {
             m.IsAlive = false;
             Reject(() => s.CheckSession());
-            Reject(() => s.Apply(p, field, 19));
+            Reject(() => s.Apply(p, field, 19, AbilityMode.Manual));
             Check(m.writes.Count == 0, "live closed process");
         });
     }
